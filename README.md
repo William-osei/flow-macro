@@ -2,11 +2,11 @@
 
 A general-purpose Windows mouse clicker, keyboard timer and macro recorder, with an Android tap-runner preview. The desktop workspace brings together numbered click points, routines, recordings, saved profiles and device transfers. The experimental Teach & run preview adds local screen checkpoints to explicitly taught tasks.
 
-[Download latest stable](https://github.com/William-osei/flow-macro/releases/latest) · [Try Teach & run preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.0-preview.1) · [Training guide](docs/TRAINING_GUIDE.md) · [Android guide](android/README.md) · [Changelog](CHANGELOG.md)
+[Download latest stable](https://github.com/William-osei/flow-macro/releases/latest) · [Try Teach & run preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.1-preview.1) · [Training guide](docs/TRAINING_GUIDE.md) · [Android guide](android/README.md) · [Changelog](CHANGELOG.md)
 
 ![Flow Macro mouse clicker workspace](docs/images/flow-macro.png)
 
-The latest stable Windows release is **2.0.0**. **2.1.0 is an experimental Windows preview** for Teach & run. Android **1.6.0** remains unchanged. Existing `FarmMacro.exe` launchers, local settings and workspace profiles remain compatible.
+The latest stable Windows release is **2.0.0**. **2.1.1 is an experimental Windows preview** for Teach & run, including a capture correction for scaled displays. Android **1.6.0** remains unchanged. Existing `FarmMacro.exe` launchers, local settings and workspace profiles remain compatible.
 
 - Left, right and middle clicking, numbered point routes, bursts, exact click totals and infinite sessions.
 - Independent keyboard and mouse timers, including cooldown timing across focus pauses.
@@ -18,7 +18,7 @@ The latest stable Windows release is **2.0.0**. **2.1.0 is an experimental Windo
 
 ## Start
 
-1. Download the Windows ZIP from [stable Releases](https://github.com/William-osei/flow-macro/releases/latest), or choose the [2.1 preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.0-preview.1) for Teach & run. Extract the whole archive, including its `presets` folder.
+1. Download the Windows ZIP from [stable Releases](https://github.com/William-osei/flow-macro/releases/latest), or choose the [2.1.1 preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.1-preview.1) for Teach & run. Extract the whole archive, including its `presets` folder.
 2. Open **FarmMacro.exe** or **Start Farm Macro.cmd**.
 3. Choose the application window you want to control and configure a mode below.
 4. Start the task, then focus that window during the countdown. Use **F10** to stop.
@@ -111,6 +111,8 @@ Flow Macro repeats the inputs and timings you configure. Teach & run adds image 
 F10 remains available when hidden. Double-click the tray icon to restore the window. A second launch restores the existing copy rather than creating another macro engine.
 
 ## Windows permissions
+
+Use **Start Farm Macro.cmd** for targets running normally, including the native Neverland PC client in the current teaching setup.
 
 If the target runs as administrator, the macro needs matching privileges. Close it completely, then use **Start Farm Macro as Administrator.cmd**, or right-click **FarmMacro.exe → Run as administrator** and review Windows' prompt yourself. Running the target normally is another option.
 

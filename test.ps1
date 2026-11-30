@@ -111,7 +111,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Workspace test compilation failed.' }
 & $workspaceExecutable
 if ($LASTEXITCODE -ne 0) { throw 'Workspace tests failed.' }
 
-foreach ($trainingSuite in @('TrainingModelTests','TrainingEngineTests','TrainingIntegrationTests','TrainingPanelTests')) {
+foreach ($trainingSuite in @('TrainingModelTests','TrainingEngineTests','TrainingIntegrationTests','TrainingPanelTests','TrainingCaptureTests')) {
     $trainingExecutable = Join-Path $buildPath ($trainingSuite + '.exe')
     $trainingSources = @((Get-ChildItem -LiteralPath $projectRoot -Filter '*.cs' -File).FullName)
     $trainingSources += Join-Path $projectRoot ('tests\' + $trainingSuite + '.cs')

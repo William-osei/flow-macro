@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.1.1 preview — 2026-11-30
+
+- Kept screen capture and monitor checks in the same physical-pixel coordinate system on scaled Windows displays, including 150% scaling. The image maps back to the existing taught coordinate grid.
+- Preserved saved checkpoint and click-coordinate formats; check taught regions again after changing a target's size, display scaling or layout.
+- Clarified normal launcher use for the native Neverland PC client. The administrator launcher is for targets that require matching higher privileges.
+- Continued the experimental capture work on an already-claimed reward result. This does not establish claim replay or quest completion. No OCR, quest-understanding or automatic-optimization feature was added.
+- Version 2.0.0 remains the stable download; Android remains the unchanged 1.6.0 preview.
+
 ## 2.1.0 preview — 2026-11-30
 
 - Added experimental Windows Teach & run: capture a start region, record a step with F8 and capture a distinct result region using local image matching.

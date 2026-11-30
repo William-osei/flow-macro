@@ -1,10 +1,12 @@
 # Teach & run preview
 
-Teach & run is an experimental Windows feature in [Flow Macro 2.1.0 preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.0-preview.1). The latest stable release remains 2.0.0. Android remains the separate 1.6.0 preview and has no screen-checkpoint feature.
+Teach & run is an experimental Windows feature in [Flow Macro 2.1.1 preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.1-preview.1). The latest stable release remains 2.0.0. Android remains the separate 1.6.0 preview and has no screen-checkpoint feature.
 
 Teach one small task as **start screen → recorded actions → result screen**. The app compares local image regions with the screens you taught. It requires two consecutive matching observations before sending the recorded actions, then two matching result observations before advancing. A match is a visual check; inspect the actual reward or task outcome during early tests.
 
 This preview has no text recognition, general quest understanding or automatic farming optimizer. It runs an explicitly taught task once. Begin with a repeatable local exercise before trying a live game.
+
+Screen-checkpoint capture requires Windows 10 version 1607 or later, or Windows 11, because it uses Windows' [thread DPI-awareness API](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-setthreaddpiawarenesscontext) to read scaled screen coordinates safely. Older Windows versions receive an unsupported-capture message; the existing macro modes keep their own requirements.
 
 ## First try: the Practice pad
 
@@ -20,6 +22,12 @@ The pad is a contained way to learn the workflow. Passing it does not establish 
 
 Use a windowed target that is fully visible. Keep its window size, display scaling, language, zoom and interface layout unchanged throughout teaching and practice. Close chat, tooltips and other covering windows.
 
+For the native Neverland PC client running normally, open Flow Macro with **Start Farm Macro.cmd**. Use **Start Farm Macro as Administrator.cmd** only when the selected target requires matching administrator privileges.
+
+Version 2.1.1 keeps capture and monitor checks in the same physical-pixel coordinate system on scaled displays, including 150% scaling. It keeps the existing taught image and click-coordinate grid. Use **Check screen** and practice again after changing the target's window size, display scaling or interface layout; recapture checkpoints when those checks no longer match.
+
+The whole target client area must fit on screen and remain uncovered. Floating overlays, including remote-control indicators, can block this conservative check even when much of an overlay is transparent. Move other panels away and capture locally after remote control ends if needed.
+
 1. Select the target above the workspace. In **Teach & run**, choose **New task**, give it a name, and name its first step.
 2. Put the target in the state immediately before the action. Choose **Capture start**, then focus the target during the five-second countdown.
 3. In the captured image, select a tight region containing stable, distinctive text or an icon. Include enough detail to recognize this specific state. Plain backgrounds and animated areas make poor checkpoints.
@@ -27,7 +35,7 @@ Use a windowed target that is fully visible. Keep its window size, display scali
 5. Once the action has succeeded, choose **Capture result** and focus the target during its countdown. Select a region that distinguishes the completed state from the start. The start and result must not both match the starting screen.
 6. Restore the start state. Use **Check screen**, focus the target during the countdown, then review the reported start/result matches. This control compares images and sends no actions.
 7. Choose **Practice step** to try only the selected step. Watch the first attempts and confirm the outcome in the target. The activity view records screen checks and verified results.
-8. Add and practice further steps with **+ Step**. **Earlier** and **Later** change their execution order. The main **Run taught task / F9** control runs all completed steps once, in that order.
+8. Add and practice further steps with **+ Step**. **Earlier** and **Later** change their execution order. The main **Run taught task / F9** control runs all steps once, in that order; every step must be fully taught.
 
 If a reward is claimed while recording, teaching has already performed that claim. A repeatable practice run may need the next reward reset or another equivalent unclaimed reward. A saved demonstration alone is not a successful replay test.
 
@@ -64,4 +72,6 @@ The first live candidate is one **Part-Time reward claim** in the native PC vers
 - A short demonstration using Capture start, Record/F8 and Capture result.
 - A chance to repeat the same task from its start state; already claimed daily rewards may require the next reset.
 
-Practice the local pad first, then observe this single claim. Dailies, free shop claims and fishing can become separate taught tasks after their start states, actions and completion checks are understood and tested. Game capture/input acceptance, its automation rules and reliable live quest completion have not been verified by this preview.
+Practice the local pad first, then observe this single claim. Dailies, free shop claims and fishing can become separate taught tasks after their start states, actions and completion checks are understood and tested. Capture and input acceptance need checking for each live workflow. The game's automation rules and reliable live quest completion have not been verified by this preview.
+
+The current live capture check uses an already-claimed reward result screen. Capturing that result alone does not verify a claim replay or completion of a daily quest. Recording and testing the actual claim still needs an available reward and a later repeatable start state.
