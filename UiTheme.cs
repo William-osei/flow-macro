@@ -1,6 +1,7 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 namespace FarmMacro
@@ -26,16 +27,41 @@ namespace FarmMacro
 
     public static class UiTheme
     {
-        public static readonly Color Background = Color.FromArgb(14, 20, 34);
-        public static readonly Color Surface = Color.FromArgb(25, 34, 55);
-        public static readonly Color SurfaceRaised = Color.FromArgb(34, 47, 72);
-        public static readonly Color Text = Color.FromArgb(237, 242, 255);
-        public static readonly Color Muted = Color.FromArgb(148, 163, 184);
-        public static readonly Color Accent = Color.FromArgb(93, 222, 186);
-        public static readonly Color Indigo = Color.FromArgb(137, 145, 255);
-        public static readonly Color Border = Color.FromArgb(53, 68, 94);
+        public static readonly Color Background = Color.FromArgb(11, 16, 27);
+        public static readonly Color Navigation = Color.FromArgb(14, 22, 36);
+        public static readonly Color Surface = Color.FromArgb(19, 30, 47);
+        public static readonly Color SurfaceRaised = Color.FromArgb(27, 42, 64);
+        public static readonly Color SurfaceHover = Color.FromArgb(34, 51, 75);
+        public static readonly Color Text = Color.FromArgb(237, 244, 255);
+        public static readonly Color Muted = Color.FromArgb(150, 167, 189);
+        public static readonly Color MutedStrong = Color.FromArgb(187, 201, 220);
+        public static readonly Color Accent = Color.FromArgb(100, 226, 190);
+        public static readonly Color Indigo = Color.FromArgb(150, 159, 255);
+        public static readonly Color Border = Color.FromArgb(38, 54, 76);
+        public static readonly Color Error = Color.FromArgb(255, 158, 158);
         public static readonly Font BodyFont = new Font("Segoe UI", 9.5F, FontStyle.Regular);
         public static readonly Font ButtonFont = new Font("Segoe UI", 9.5F, FontStyle.Bold);
+
+        public static void StyleWindow(Form window)
+        {
+            if (window == null) return;
+            window.HandleCreated -= WindowHandleCreated;
+            window.HandleCreated += WindowHandleCreated;
+            if (window.IsHandleCreated) ApplyDarkFrame(window.Handle);
+        }
+        static void WindowHandleCreated(object sender, EventArgs e)
+        {
+            Form window = sender as Form;
+            if (window != null && !window.IsDisposed) ApplyDarkFrame(window.Handle);
+        }
+        static void ApplyDarkFrame(IntPtr handle)
+        {
+            try { int enabled = 1; DwmSetWindowAttribute(handle, 20, ref enabled, sizeof(int)); }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+        }
+        [DllImport("dwmapi.dll", PreserveSig = true)]
+        static extern int DwmSetWindowAttribute(IntPtr window, int attribute, ref int value, int size);
 
         public static string InputFailureSummary(Exception error)
         {
@@ -57,8 +83,8 @@ namespace FarmMacro
             button.FlatStyle = FlatStyle.Flat;
             button.FlatAppearance.BorderSize = button is ModernButton ? 0 : 1;
             button.FlatAppearance.BorderColor = primary ? Accent : Border;
-            button.FlatAppearance.MouseOverBackColor = primary ? Blend(Accent, Color.White, 0.12F) : Blend(SurfaceRaised, Indigo, 0.14F);
-            button.FlatAppearance.MouseDownBackColor = primary ? Blend(Accent, Background, 0.14F) : Blend(SurfaceRaised, Indigo, 0.23F);
+            button.FlatAppearance.MouseOverBackColor = primary ? Blend(Accent, Color.White, 0.10F) : SurfaceHover;
+            button.FlatAppearance.MouseDownBackColor = primary ? Blend(Accent, Background, 0.12F) : Blend(SurfaceRaised, Background, 0.15F);
             button.BackColor = primary ? Accent : SurfaceRaised;
             button.ForeColor = primary ? Color.FromArgb(14, 43, 38) : Text;
             button.TextAlign = ContentAlignment.MiddleCenter;
@@ -88,7 +114,7 @@ namespace FarmMacro
             if (combo == null || e.Bounds.Width <= 0 || e.Bounds.Height <= 0) return;
             bool edit = (e.State & DrawItemState.ComboBoxEdit) != 0;
             bool selected = (e.State & DrawItemState.Selected) != 0;
-            Color fill = !edit && selected ? Blend(SurfaceRaised, Indigo, 0.26F) : SurfaceRaised;
+            Color fill = !edit && selected ? Blend(SurfaceRaised, Accent, 0.13F) : SurfaceRaised;
             using (SolidBrush brush = new SolidBrush(fill)) e.Graphics.FillRectangle(brush, e.Bounds);
             string value = e.Index >= 0 && e.Index < combo.Items.Count ? combo.GetItemText(combo.Items[e.Index]) : combo.Text;
             Rectangle label = new Rectangle(e.Bounds.X + 7, e.Bounds.Y, Math.Max(0, e.Bounds.Width - 14), e.Bounds.Height);
@@ -114,7 +140,7 @@ namespace FarmMacro
             grid.Font = BodyFont;
             grid.BackgroundColor = Surface;
             grid.BorderStyle = BorderStyle.None;
-            grid.GridColor = Blend(Surface, Border, 0.65F);
+            grid.GridColor = Blend(Surface, Border, 0.6F);
             grid.EnableHeadersVisualStyles = false;
             grid.ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
             grid.CellBorderStyle = DataGridViewCellBorderStyle.SingleHorizontal;
@@ -127,13 +153,13 @@ namespace FarmMacro
             {
                 BackColor = Surface,
                 ForeColor = Text,
-                SelectionBackColor = Blend(SurfaceRaised, Indigo, 0.24F),
+                SelectionBackColor = Blend(SurfaceRaised, Accent, 0.13F),
                 SelectionForeColor = Text,
                 Padding = new Padding(7, 3, 7, 3),
                 WrapMode = DataGridViewTriState.False,
                 Font = BodyFont
             };
-            grid.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Blend(Surface, SurfaceRaised, 0.25F) };
+            grid.AlternatingRowsDefaultCellStyle = new DataGridViewCellStyle { BackColor = Blend(Surface, SurfaceRaised, 0.15F) };
             grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle
             {
                 BackColor = SurfaceRaised,
@@ -208,13 +234,13 @@ namespace FarmMacro
                 bool selected = tabs.SelectedIndex == index;
                 using (GraphicsPath path = RoundRect(pill, 8))
                 {
-                    using (SolidBrush fill = new SolidBrush(selected ? SurfaceRaised : Background)) graphics.FillPath(fill, path);
+                    using (SolidBrush fill = new SolidBrush(selected ? Blend(SurfaceRaised, Accent, 0.07F) : Background)) graphics.FillPath(fill, path);
                     if (selected)
-                        using (Pen border = new Pen(Blend(Border, Indigo, 0.35F))) graphics.DrawPath(border, path);
+                        using (Pen border = new Pen(Blend(Border, Accent, 0.25F))) graphics.DrawPath(border, path);
                 }
                 Rectangle label = Rectangle.Inflate(pill, -10, -2);
                 TextRenderer.DrawText(graphics, tabs.TabPages[index].Text, tabs.Font, label,
-                    selected ? Text : Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
+                    selected ? Accent : Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.SingleLine | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
                 if (selected && tabs.Focused)
                 {
                     Rectangle focus = Rectangle.Inflate(pill, -5, -5);
@@ -259,11 +285,30 @@ namespace FarmMacro
     {
         bool autoFitTabs;
         bool fittingTabs;
+        bool hideHeaders;
+        bool fittingPages;
         Control sizingParent;
         public bool AutoFitTabs
         {
             get { return autoFitTabs; }
             set { autoFitTabs = value; FitTabs(); }
+        }
+        public bool HideHeaders
+        {
+            get { return hideHeaders; }
+            set
+            {
+                if (hideHeaders == value) return;
+                hideHeaders = value;
+                TabStop = !value;
+                Padding = value ? Point.Empty : new Point(14, 7);
+                ItemSize = value ? new Size(1, 1) : new Size(184, 40);
+                FitTabs(); PerformLayout(); Invalidate();
+            }
+        }
+        public override Rectangle DisplayRectangle
+        {
+            get { return hideHeaders ? new Rectangle(0, 0, ClientSize.Width, ClientSize.Height) : base.DisplayRectangle; }
         }
         public ModernTabControl()
         {
@@ -285,12 +330,13 @@ namespace FarmMacro
         {
             using (SolidBrush fill = new SolidBrush(UiTheme.Background)) e.Graphics.FillRectangle(fill, ClientRectangle);
             Rectangle page = DisplayRectangle;
-            if (page.Width > 0 && page.Height > 0)
+            if (!hideHeaders && page.Width > 0 && page.Height > 0)
             {
                 page.Inflate(1, 1);
                 using (Pen border = new Pen(UiTheme.Border)) e.Graphics.DrawRectangle(border, page);
             }
-            for (int index = 0; index < TabPages.Count; index++) UiTheme.PaintTab(e.Graphics, this, index, GetTabRect(index));
+            if (!hideHeaders)
+                for (int index = 0; index < TabPages.Count; index++) UiTheme.PaintTab(e.Graphics, this, index, GetTabRect(index));
             base.OnPaint(e);
         }
         protected override void OnSelectedIndexChanged(EventArgs e) { base.OnSelectedIndexChanged(e); Invalidate(); }
@@ -316,9 +362,28 @@ namespace FarmMacro
             Invalidate();
         }
         protected override void OnControlRemoved(ControlEventArgs e) { base.OnControlRemoved(e); FitTabs(); Invalidate(); }
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            base.OnLayout(e);
+            if (!hideHeaders || fittingPages) return;
+            fittingPages = true;
+            try
+            {
+                Rectangle bounds = DisplayRectangle;
+                foreach (TabPage page in TabPages) if (page.Bounds != bounds) page.Bounds = bounds;
+            }
+            finally { fittingPages = false; }
+        }
+        protected override void WndProc(ref Message message)
+        {
+            // Native tab layout otherwise reserves a strip even when painted
+            // without headers. Keeping its rectangle intact fills the host.
+            if (hideHeaders && message.Msg == 0x1328) { message.Result = IntPtr.Zero; return; }
+            base.WndProc(ref message);
+        }
         void FitTabs()
         {
-            if (!autoFitTabs || fittingTabs || TabPages.Count == 0) return;
+            if (hideHeaders || !autoFitTabs || fittingTabs || TabPages.Count == 0) return;
             fittingTabs = true;
             try
             {
@@ -338,6 +403,11 @@ namespace FarmMacro
         bool hovered;
         bool mousePressed;
         bool keyPressed;
+        bool danger;
+        bool subtle;
+
+        public bool Danger { get { return danger; } set { if (danger != value) { danger = value; Invalidate(); } } }
+        public bool Subtle { get { return subtle; } set { if (subtle != value) { subtle = value; Invalidate(); } } }
 
         public bool Primary
         {
@@ -375,9 +445,10 @@ namespace FarmMacro
             {
                 e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                 bool pressed = (mousePressed && hovered) || keyPressed;
-                Color fill = primary ? UiTheme.Accent : UiTheme.SurfaceRaised;
-                Color label = primary ? Color.FromArgb(14, 43, 38) : UiTheme.Text;
-                Color border = primary ? UiTheme.Accent : UiTheme.Border;
+                Color fill = primary ? UiTheme.Accent : subtle ? UiTheme.Surface : UiTheme.SurfaceRaised;
+                Color label = primary ? Color.FromArgb(12, 42, 35) : danger ? UiTheme.Error : UiTheme.Text;
+                Color border = primary ? UiTheme.Accent : subtle ? fill : UiTheme.Blend(UiTheme.Border, fill, 0.3F);
+                if (danger && !primary) { fill = UiTheme.Blend(fill, UiTheme.Error, 0.06F); border = UiTheme.Blend(border, UiTheme.Error, 0.25F); }
                 if (!Enabled)
                 {
                     fill = UiTheme.Blend(UiTheme.Surface, UiTheme.SurfaceRaised, 0.45F);
@@ -386,17 +457,17 @@ namespace FarmMacro
                 }
                 else if (pressed)
                 {
-                    fill = primary ? UiTheme.Blend(fill, UiTheme.Background, 0.18F) : UiTheme.Blend(fill, UiTheme.Indigo, 0.23F);
-                    border = primary ? fill : UiTheme.Indigo;
+                    fill = primary ? UiTheme.Blend(fill, UiTheme.Background, 0.12F) : UiTheme.Blend(fill, UiTheme.Background, 0.15F);
+                    border = primary ? fill : UiTheme.Blend(UiTheme.Border, danger ? UiTheme.Error : UiTheme.Accent, 0.4F);
                 }
                 else if (hovered)
                 {
-                    fill = primary ? UiTheme.Blend(fill, Color.White, 0.12F) : UiTheme.Blend(fill, UiTheme.Indigo, 0.14F);
-                    border = primary ? fill : UiTheme.Blend(UiTheme.Border, UiTheme.Indigo, 0.65F);
+                    fill = primary ? UiTheme.Blend(fill, Color.White, 0.10F) : UiTheme.SurfaceHover;
+                    border = primary ? fill : UiTheme.Blend(UiTheme.Border, danger ? UiTheme.Error : UiTheme.Accent, 0.35F);
                 }
                 if (Enabled && IsDefault) border = UiTheme.Accent;
                 Rectangle bounds = new Rectangle(0, 0, Width - 1, Height - 1);
-                using (GraphicsPath path = UiTheme.RoundRect(bounds, 8))
+                using (GraphicsPath path = UiTheme.RoundRect(bounds, 9))
                 {
                     using (SolidBrush brush = new SolidBrush(fill)) e.Graphics.FillPath(brush, path);
                     using (Pen pen = new Pen(border)) e.Graphics.DrawPath(pen, path);
@@ -432,7 +503,7 @@ namespace FarmMacro
 
     public class CardPanel : Panel
     {
-        int cornerRadius = 12;
+        int cornerRadius = 14;
         bool drawBorder = true;
         public int CornerRadius
         {
@@ -474,7 +545,7 @@ namespace FarmMacro
                 {
                     e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
                     using (GraphicsPath path = UiTheme.RoundRect(new Rectangle(0, 0, Width - 1, Height - 1), cornerRadius))
-                    using (Pen pen = new Pen(UiTheme.Border)) e.Graphics.DrawPath(pen, path);
+                    using (Pen pen = new Pen(UiTheme.Blend(UiTheme.Border, BackColor, 0.3F))) e.Graphics.DrawPath(pen, path);
                 }
                 finally { e.Graphics.Restore(saved); }
             }

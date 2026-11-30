@@ -70,6 +70,17 @@ namespace FarmMacro
         readonly ComboBox presets = new ComboBox();
         readonly DataGridView grid = new DataGridView();
         readonly ModernTabControl modes = new ModernTabControl { AutoFitTabs = true };
+        readonly TableLayoutPanel workspaceShell = new TableLayoutPanel();
+        readonly WorkspaceNavigation navigation = new WorkspaceNavigation();
+        readonly PictureBox sidebarMark = new PictureBox();
+        readonly Label sidebarName = new Label();
+        readonly Label sidebarDetail = new Label();
+        readonly Label sidebarVersion = new Label();
+        readonly Label pageTitle = new Label();
+        readonly Label pageDescription = new Label();
+        readonly Label stateBadge = new Label();
+        readonly CardPanel stateBadgeHost = new CardPanel();
+        bool syncingNavigation;
         QuickClickPanel quickClickPanel;
         SequencePanel sequencePanel;
         ProfilePanel profilePanel;
@@ -116,13 +127,14 @@ namespace FarmMacro
             Text = BrandAssets.AppName + " " + BrandAssets.Version + " - Clicks & routines";
             brandIcon = BrandAssets.LoadIcon();
             Icon = brandIcon;
-            Size = new Size(1080, 820);
+            Size = new Size(1280, 860);
             MinimumSize = new Size(900, 690);
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = background;
             ForeColor = textColor;
             Font = new Font("Segoe UI", 10F);
             BuildLayout();
+            UiTheme.StyleWindow(this);
             ApplyKeyboardMode(InputPreferences.Load().KeyboardMode, false);
             if (!previewMode) SetupTray();
             layoutReady = true;
@@ -130,6 +142,7 @@ namespace FarmMacro
             ApplyPreset("Keyboard repeat");
             if (!previewMode && File.Exists(profilePath)) LoadProfile(false);
             modes.SelectedIndex = ClickerMode;
+            UpdatePageHeading();
             ShowStatus("Choose a target window, then start clicking when you are ready.", false);
             timer.Interval = 15;
             timer.Tick += delegate { TickEngine(); };
@@ -144,6 +157,7 @@ namespace FarmMacro
             };
             Shown += delegate
             {
+                UpdatePageHeading();
                 if (previewMode) return;
                 Rectangle area = Screen.FromControl(this).WorkingArea;
                 MinimumSize = new Size(Math.Min(MinimumSize.Width, area.Width - 16), Math.Min(MinimumSize.Height, area.Height - 16));
@@ -154,89 +168,189 @@ namespace FarmMacro
 
         void BuildLayout()
         {
-            TableLayoutPanel layout = new TableLayoutPanel();
-            layout.Dock = DockStyle.Fill;
-            layout.Padding = new Padding(24, 18, 24, 14);
-            layout.ColumnCount = 1;
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            layout.RowCount = 5;
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
-            Controls.Add(layout);
+            workspaceShell.Dock = DockStyle.Fill;
+            workspaceShell.Margin = Padding.Empty;
+            workspaceShell.ColumnCount = 2;
+            workspaceShell.RowCount = 1;
+            workspaceShell.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 188));
+            workspaceShell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            workspaceShell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Controls.Add(workspaceShell);
 
-            Panel header = new Panel { Dock = DockStyle.Fill };
+            TableLayoutPanel sidebar = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = UiTheme.Navigation, ColumnCount = 1, RowCount = 3, Margin = Padding.Empty };
+            sidebar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 92));
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            sidebar.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+            workspaceShell.Controls.Add(sidebar, 0, 0);
+            Panel brand = new Panel { Dock = DockStyle.Fill, Margin = Padding.Empty };
             brandMark = BrandAssets.CreateMark(96);
-            header.Controls.Add(new PictureBox { Image = brandMark, SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(0, 4), Size = new Size(48, 48), AccessibleName = "Flow Macro app mark" });
-            header.Controls.Add(new Label { Text = BrandAssets.AppName, Location = new Point(58, 0), AutoSize = true, Font = new Font("Segoe UI", 24, FontStyle.Bold) });
-            header.Controls.Add(new Label { Text = "Automate clicks, keys and repeatable tasks.", Location = new Point(60, 45), AutoSize = true, ForeColor = muted });
+            sidebarMark.Image = brandMark;
+            sidebarMark.SizeMode = PictureBoxSizeMode.Zoom;
+            sidebarMark.Size = new Size(32, 32);
+            sidebarMark.Location = new Point(16, 24);
+            sidebarMark.AccessibleName = BrandAssets.AppName;
+            brand.Controls.Add(sidebarMark);
+            sidebarName.Text = BrandAssets.AppName;
+            sidebarName.Font = new Font("Segoe UI", 14F, FontStyle.Bold);
+            sidebarName.ForeColor = UiTheme.Text;
+            sidebarName.AutoSize = false; sidebarName.Bounds = new Rectangle(58, 22, 128, 27);
+            brand.Controls.Add(sidebarName);
+            sidebarDetail.Text = "YOUR WORKSPACE";
+            sidebarDetail.Font = new Font("Segoe UI", 7.5F, FontStyle.Bold);
+            sidebarDetail.ForeColor = UiTheme.Muted;
+            sidebarDetail.Bounds = new Rectangle(59, 51, 125, 18);
+            brand.Controls.Add(sidebarDetail);
+            sidebar.Controls.Add(brand, 0, 0);
+            navigation.Dock = DockStyle.Fill;
+            navigation.Margin = Padding.Empty;
+            navigation.SelectedIndexChanged += delegate {
+                if (syncingNavigation) return;
+                modes.SelectedIndex = navigation.SelectedIndex;
+                UpdatePageHeading();
+            };
+            sidebar.Controls.Add(navigation, 0, 1);
+            sidebarVersion.Dock = DockStyle.Fill;
+            sidebarVersion.ForeColor = UiTheme.Muted;
+            sidebarVersion.Font = new Font("Segoe UI", 8.5F);
+            sidebarVersion.TextAlign = ContentAlignment.MiddleLeft;
+            sidebarVersion.Padding = new Padding(18, 0, 8, 8);
+            sidebar.Controls.Add(sidebarVersion, 0, 2);
+
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 12, 20, 12), ColumnCount = 1, RowCount = 5, Margin = Padding.Empty };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 62));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 118));
+            workspaceShell.Controls.Add(layout, 1, 0);
+            TableLayoutPanel header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
+            header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            header.Controls.Add(new Label { Text = "AUTOMATION WORKSPACE", Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Font = UiTheme.ButtonFont, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }, 0, 0);
+            header.Controls.Add(new Label { Text = "Desktop " + BrandAssets.Version, Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Font = new Font("Segoe UI", 8.5F), TextAlign = ContentAlignment.MiddleCenter, Margin = Padding.Empty }, 1, 0);
             Button help = MakeButton("Quick help", delegate { new HelpForm(hotkeyLabel.Text).Show(this); });
-            help.Size = new Size(112, 34);
-            help.Location = new Point(870, 8);
-            help.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            header.Controls.Add(help);
-            header.Resize += delegate { help.Left = Math.Max(0, header.ClientSize.Width - help.Width); };
+            help.Dock = DockStyle.Fill; help.Margin = new Padding(0, 6, 0, 7);
+            header.Controls.Add(help, 2, 0);
             layout.Controls.Add(header, 0, 0);
 
-            CardPanel targetCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 4, 14, 4), Margin = new Padding(0, 0, 0, 10) };
-            TableLayoutPanel targetRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(0), BackColor = surface };
-            targetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            CardPanel targetCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 8, 14, 8), Margin = new Padding(0, 0, 0, 8), CornerRadius = 12 };
+            TableLayoutPanel targetRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty, BackColor = UiTheme.Surface };
             targetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 112));
-            targetRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
-            targetRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
-            targetRow.Controls.Add(new Label { Text = "TARGET APPLICATION", ForeColor = muted, AutoSize = true }, 0, 0);
-            targets.DropDownStyle = ComboBoxStyle.DropDownList;
-            targets.Dock = DockStyle.Fill;
+            targetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            targetRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 88));
+            targetRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            targetRow.Controls.Add(new Label { Text = "TARGET WINDOW", ForeColor = UiTheme.Muted, Font = new Font("Segoe UI", 8.5F, FontStyle.Bold), Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft, Margin = Padding.Empty }, 0, 0);
+            targets.DropDownStyle = ComboBoxStyle.DropDownList; targets.Dock = DockStyle.Fill;
+            targets.Margin = new Padding(0, 8, 10, 8);
             UiTheme.StyleCombo(targets);
-            targetRow.Controls.Add(targets, 0, 1);
+            targetRow.Controls.Add(targets, 1, 0);
             Button refresh = MakeButton("Refresh", delegate { RefreshTargets(); });
-            refresh.Dock = DockStyle.Fill;
-            targetRow.Controls.Add(refresh, 1, 1);
-            editButtons.Add(refresh);
-            targetCard.Controls.Add(targetRow);
-            layout.Controls.Add(targetCard, 0, 1);
+            refresh.Dock = DockStyle.Fill; refresh.Margin = new Padding(0, 4, 0, 4);
+            targetRow.Controls.Add(refresh, 2, 0); editButtons.Add(refresh);
+            targetCard.Controls.Add(targetRow); layout.Controls.Add(targetCard, 0, 1);
 
-            modes.Dock = DockStyle.Fill;
-            UiTheme.StyleTabs(modes);
-            TabPage mouse = new TabPage("Mouse clicker") { BackColor = background, Padding = new Padding(5) };
-            TabPage repeated = new TabPage("Routines") { BackColor = background, Padding = new Padding(5) };
-            TabPage recorded = new TabPage("Record & replay") { BackColor = background, Padding = new Padding(5) };
-            TabPage library = new TabPage("Profiles") { BackColor = background, Padding = new Padding(5) };
-            TabPage devices = new TabPage("Devices") { BackColor = background, Padding = new Padding(5) };
-            TableLayoutPanel repeatedLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Margin = new Padding(0) };
-            repeatedLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
-            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
-            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
-            repeated.Controls.Add(repeatedLayout);
+            TableLayoutPanel pageHeading = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = Padding.Empty, Padding = new Padding(0, 4, 0, 4) };
+            pageHeading.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            pageHeading.RowStyles.Add(new RowStyle(SizeType.Absolute, 31));
+            pageHeading.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            pageTitle.Dock = DockStyle.Fill; pageTitle.Margin = Padding.Empty;
+            pageTitle.Font = new Font("Segoe UI", 20F, FontStyle.Bold); pageTitle.ForeColor = UiTheme.Text;
+            pageTitle.AutoEllipsis = true; pageTitle.UseMnemonic = false;
+            pageDescription.Dock = DockStyle.Fill; pageDescription.Margin = Padding.Empty;
+            pageDescription.Font = UiTheme.BodyFont; pageDescription.ForeColor = UiTheme.Muted; pageDescription.AutoEllipsis = true;
+            pageHeading.Controls.Add(pageTitle, 0, 0); pageHeading.Controls.Add(pageDescription, 0, 1);
+            layout.Controls.Add(pageHeading, 0, 2);
+
+            modes.Dock = DockStyle.Fill; modes.Margin = new Padding(0, 2, 0, 10);
+            UiTheme.StyleTabs(modes); modes.HideHeaders = true; modes.TabStop = false;
+            TabPage mouse = new TabPage("Mouse clicker") { BackColor = background, Padding = Padding.Empty };
+            TabPage repeated = new TabPage("Routines") { BackColor = background, Padding = Padding.Empty };
+            TabPage recorded = new TabPage("Record & replay") { BackColor = background, Padding = Padding.Empty };
+            TabPage library = new TabPage("Profiles") { BackColor = background, Padding = Padding.Empty };
+            TabPage devices = new TabPage("Devices") { BackColor = background, Padding = Padding.Empty };
+            repeated.Controls.Add(BuildRoutinePage());
             quickClickPanel = new QuickClickPanel(delegate { ShowStatus("Point inside the selected target, then press " + pointLabel + " while stopped to save its position.", false); });
             quickClickPanel.PointsEditRequested += delegate { ArrangeClickPoints(); };
             mouse.Controls.Add(quickClickPanel);
             sequencePanel = new SequencePanel(delegate { return targets.SelectedItem as TargetWindow; }, delegate { return engine.IsArmed || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
-            sequencePanel.Dock = DockStyle.Fill;
-            recorded.Controls.Add(sequencePanel);
+            sequencePanel.Dock = DockStyle.Fill; recorded.Controls.Add(sequencePanel);
             profilePanel = new ProfilePanel(CaptureWorkspace, ApplyWorkspace, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
-            profilePanel.Dock = DockStyle.Fill;
-            library.Controls.Add(profilePanel);
+            profilePanel.Dock = DockStyle.Fill; library.Controls.Add(profilePanel);
             devicesPanel = new WindowsDevicesPanel(CaptureMobileTimers, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
-            devicesPanel.Dock = DockStyle.Fill;
-            devices.Controls.Add(devicesPanel);
-            modes.TabPages.Add(mouse); modes.TabPages.Add(repeated); modes.TabPages.Add(recorded);
-            modes.TabPages.Add(library);
-            modes.TabPages.Add(devices);
-            modes.SelectedIndexChanged += delegate
-            {
+            devicesPanel.Dock = DockStyle.Fill; devices.Controls.Add(devicesPanel);
+            modes.TabPages.Add(mouse); modes.TabPages.Add(repeated); modes.TabPages.Add(recorded); modes.TabPages.Add(library); modes.TabPages.Add(devices);
+            modes.SelectedIndexChanged += delegate {
                 if (engine.IsArmed && modes.SelectedIndex != activeMode) modes.SelectedIndex = activeMode;
                 else if (sequencePanel.IsBusy && modes.SelectedIndex != ReplayMode) modes.SelectedIndex = ReplayMode;
+                UpdatePageHeading();
                 if (modes.SelectedIndex == ProfilesMode) profilePanel.RefreshProfiles();
-                else if (modes.SelectedIndex < ReplayMode && !engine.IsArmed && !sequencePanel.IsBusy)
-                    ShowStatus("Stopped - ready when you are", false);
+                else if (modes.SelectedIndex < ReplayMode && !engine.IsArmed && !sequencePanel.IsBusy) ShowStatus("Stopped - ready when you are", false);
             };
-            layout.Controls.Add(modes, 0, 2);
+            layout.Controls.Add(modes, 0, 3);
 
+            CardPanel console = new CardPanel { Dock = DockStyle.Fill, BackColor = UiTheme.Surface, Padding = new Padding(12, 8, 12, 7), Margin = Padding.Empty, CornerRadius = 12 };
+            TableLayoutPanel run = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 4, Margin = Padding.Empty };
+            run.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            run.RowStyles.Add(new RowStyle(SizeType.Absolute, 23));
+            run.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
+            run.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
+            run.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            TableLayoutPanel stateRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+            stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            stateRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 105));
+            stateRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            stateLabel.Text = "Stopped - ready when you are"; stateLabel.Dock = DockStyle.Fill;
+            stateLabel.Margin = Padding.Empty; stateLabel.AutoSize = false; stateLabel.AutoEllipsis = true; stateLabel.UseMnemonic = false;
+            stateLabel.Font = UiTheme.ButtonFont; stateLabel.TextAlign = ContentAlignment.MiddleLeft;
+            stateRow.Controls.Add(stateLabel, 0, 0);
+            stateBadgeHost.Dock = DockStyle.Fill; stateBadgeHost.Margin = new Padding(8, 0, 0, 1);
+            stateBadgeHost.CornerRadius = 9; stateBadgeHost.DrawBorder = false;
+            stateBadgeHost.Padding = Padding.Empty;
+            stateBadge.Dock = DockStyle.Fill; stateBadge.Margin = Padding.Empty;
+            stateBadge.TextAlign = ContentAlignment.MiddleCenter; stateBadge.Font = new Font("Segoe UI", 8F, FontStyle.Bold);
+            stateBadge.BackColor = Color.Transparent; stateBadgeHost.Controls.Add(stateBadge); stateRow.Controls.Add(stateBadgeHost, 1, 0);
+            run.Controls.Add(stateRow, 0, 0);
+            statsLabel.Dock = DockStyle.Fill; statsLabel.Margin = Padding.Empty; statsLabel.AutoSize = false;
+            statsLabel.AutoEllipsis = true; statsLabel.Font = new Font("Segoe UI", 8.5F); statsLabel.ForeColor = UiTheme.Muted;
+            run.Controls.Add(statsLabel, 0, 1);
+            TableLayoutPanel actions = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = Padding.Empty };
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 116));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 120));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 100));
+            actions.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 174));
+            actions.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Button testPad = MakeButton("Check input", delegate { OpenInputDiagnostics(); }); testPad.Dock = DockStyle.Fill; testPad.Margin = new Padding(0, 3, 8, 2);
+            actions.Controls.Add(testPad, 0, 0); editButtons.Add(testPad);
+            Button hide = MakeButton("Hide to tray", delegate { HideToTray(); }); hide.Dock = DockStyle.Fill; hide.Margin = new Padding(0, 3, 8, 2); actions.Controls.Add(hide, 1, 0);
+            StyleButton(stopButton); ((ModernButton)stopButton).Danger = true; stopButton.Dock = DockStyle.Fill; stopButton.Margin = new Padding(0, 3, 8, 2); stopButton.Text = "Stop  F10"; stopButton.Click += delegate { Stop(); }; actions.Controls.Add(stopButton, 3, 0);
+            StyleButton(startButton); UiTheme.StyleButton(startButton, true); startButton.Dock = DockStyle.Fill; startButton.Margin = new Padding(0, 3, 0, 2); startButton.Text = "Start clicking  F9"; startButton.Click += delegate { Toggle(); }; actions.Controls.Add(startButton, 4, 0);
+            tips.SetToolTip(hide, "Keep the app in the system tray. F10 still stops input; double-click the tray icon to return.");
+            tips.SetToolTip(startButton, "Start the current mode or stop its session. The selected target must stay focused.");
+            run.Controls.Add(actions, 0, 2);
+            hotkeyLabel.Dock = DockStyle.Fill; hotkeyLabel.Margin = new Padding(0, 3, 0, 0);
+            hotkeyLabel.AutoSize = false; hotkeyLabel.AutoEllipsis = true; hotkeyLabel.Font = new Font("Segoe UI", 8F);
+            hotkeyLabel.ForeColor = UiTheme.Muted; hotkeyLabel.Text = "Start / stop F9   ·   Stop F10   ·   Record F8   ·   Pick point F11";
+            run.Controls.Add(hotkeyLabel, 0, 3);
+            console.Controls.Add(run); layout.Controls.Add(console, 0, 4);
+            Resize += delegate { FitWorkspaceNavigation(); };
+            FitWorkspaceNavigation(); UpdatePageHeading(); UpdateRunBadge();
+        }
+
+        Control BuildRoutinePage()
+        {
+            CardPanel card = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12), Margin = Padding.Empty, CornerRadius = 14 };
+            TableLayoutPanel repeatedLayout = new TableLayoutPanel { Dock = DockStyle.Fill, RowCount = 4, ColumnCount = 1, Margin = Padding.Empty };
+            repeatedLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 80));
+            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+            repeatedLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
+            card.Controls.Add(repeatedLayout);
             TableLayoutPanel toolbar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
             toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); toolbar.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
             FlowLayoutPanel firstTools = Flow(); firstTools.WrapContents = false;
@@ -255,8 +369,9 @@ namespace FarmMacro
             firstTools.Controls.Add(apply); firstTools.Controls.Add(add); firstTools.Controls.Add(addClick);
             Button duplicate = MakeButton("Duplicate", delegate { DuplicateAction(); });
             secondTools.Controls.Add(remove); secondTools.Controls.Add(duplicate); editButtons.Add(duplicate);
-            Button saveTimers = MakeButton("Save", delegate { SaveProfile(); });
-            Button loadTimers = MakeButton("Load", delegate { LoadProfile(true); });
+            Button saveTimers = MakeButton("Save timers", delegate { SaveProfile(); });
+            Button loadTimers = MakeButton("Load timers", delegate { LoadProfile(true); });
+            saveTimers.Width = 112; loadTimers.Width = 112;
             secondTools.Controls.Add(saveTimers); secondTools.Controls.Add(loadTimers);
             editButtons.Add(loadTimers);
             editButtons.AddRange(new Button[] { apply, add, addClick, remove, saveTimers });
@@ -276,9 +391,9 @@ namespace FarmMacro
             grid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(42, 50, 66), ForeColor = textColor, Font = new Font(Font, FontStyle.Bold), SelectionBackColor = Color.FromArgb(42, 50, 66) };
             grid.ColumnHeadersHeight = 38;
             grid.DefaultCellStyle = new DataGridViewCellStyle { BackColor = surface, ForeColor = textColor, SelectionBackColor = Color.FromArgb(50, 82, 119), SelectionForeColor = Color.White, Padding = new Padding(5) };
-            grid.RowTemplate.Height = 40;
+            grid.RowTemplate.Height = 36;
             grid.GridColor = Color.FromArgb(50, 58, 72);
-            DataGridViewCheckBoxColumn enabledColumn = new DataGridViewCheckBoxColumn { Name = "Enabled", HeaderText = "On", FillWeight = 38 };
+            DataGridViewCheckBoxColumn enabledColumn = new DataGridViewCheckBoxColumn { Name = "Enabled", HeaderText = "On", FillWeight = 48, MinimumWidth = 44 };
             enabledColumn.HeaderCell.Style.Padding = Padding.Empty;
             grid.Columns.Add(enabledColumn);
             DataGridViewComboBoxColumn input = new DataGridViewComboBoxColumn { Name = "Input", HeaderText = "Key / click", FillWeight = 110, FlatStyle = FlatStyle.Flat };
@@ -300,79 +415,78 @@ namespace FarmMacro
             cooldown.CellTemplate.ToolTipText = cooldownHelp;
             grid.Columns.Add(cooldown);
             UiTheme.StyleGrid(grid);
+            grid.ColumnHeadersDefaultCellStyle.Padding = new Padding(3, 0, 3, 0);
+            grid.Columns[0].HeaderCell.Style.Padding = Padding.Empty;
+            grid.Columns[5].HeaderText = "X"; grid.Columns[6].HeaderText = "Y";
+            grid.Columns[5].HeaderCell.ToolTipText = "Mouse click X coordinate, relative to the target's client area.";
+            grid.Columns[6].HeaderCell.ToolTipText = "Mouse click Y coordinate, relative to the target's client area.";
             grid.DataError += delegate(object sender, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; ShowStatus("Invalid cell value. Choose a supported input.", true); };
             repeatedLayout.Controls.Add(grid, 0, 1);
 
             hint.Dock = DockStyle.Fill; hint.ForeColor = muted; hint.Padding = new Padding(0, 4, 0, 0);
             repeatedLayout.Controls.Add(hint, 0, 2);
 
-            FlowLayoutPanel options = Flow();
-            options.Controls.Add(new Label { Text = "Start delay", AutoSize = true, Margin = new Padding(0, 12, 8, 0), ForeColor = muted });
-            StyleNumber(countdown, 1, 30, 3);
-            options.Controls.Add(countdown);
-            options.Controls.Add(new Label { Text = "sec", AutoSize = true, Margin = new Padding(2, 12, 24, 0), ForeColor = muted });
-            options.Controls.Add(new Label { Text = "Stop after", AutoSize = true, Margin = new Padding(0, 12, 8, 0), ForeColor = muted });
-            StyleNumber(session, 0, 86400, 0);
-            options.Controls.Add(session);
-            options.Controls.Add(new Label { Text = "sec active (0 = unlimited)", AutoSize = true, Margin = new Padding(2, 12, 0, 0), ForeColor = muted });
-            indefiniteTimers.Text = "Run indefinitely";
-            indefiniteTimers.AutoSize = true;
-            indefiniteTimers.Checked = true;
-            indefiniteTimers.Margin = new Padding(18, 10, 0, 0);
-            indefiniteTimers.CheckedChanged += delegate
-            {
+
+            TableLayoutPanel options = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Margin = Padding.Empty };
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
+            options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 40));
+            options.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            StyleNumber(countdown, 1, 30, 3); StyleNumber(session, 0, 86400, 0);
+            options.Controls.Add(TimerOption("Start delay · seconds", countdown), 0, 0);
+            options.Controls.Add(TimerOption("Stop after · active seconds", session), 1, 0);
+            indefiniteTimers.Text = "Run indefinitely"; indefiniteTimers.AutoSize = false; indefiniteTimers.Dock = DockStyle.Fill;
+            indefiniteTimers.Checked = true; indefiniteTimers.Margin = new Padding(16, 15, 0, 0);
+            indefiniteTimers.CheckedChanged += delegate {
                 if (indefiniteTimers.Checked) session.Value = 0;
                 else if (session.Value == 0) session.Value = 60;
                 session.Enabled = !engine.IsArmed && !indefiniteTimers.Checked;
             };
-            session.Enabled = false;
-            options.Controls.Add(indefiniteTimers);
+            session.Enabled = false; options.Controls.Add(indefiniteTimers, 2, 0);
             repeatedLayout.Controls.Add(options, 0, 3);
-
-            CardPanel statusPanel = new CardPanel { Dock = DockStyle.Fill, BackColor = surface, Padding = new Padding(12), Margin = new Padding(0, 7, 0, 4) };
-            stateLabel.Text = "Stopped - ready when you are";
-            stateLabel.Location = new Point(12, 9);
-            stateLabel.AutoSize = false;
-            stateLabel.AutoEllipsis = true;
-            stateLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
-            stateLabel.Size = new Size(900, 24);
-            stateLabel.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-            stateLabel.Font = new Font(Font, FontStyle.Bold);
-            statsLabel.Location = new Point(12, 38);
-            statsLabel.AutoSize = true;
-            statsLabel.ForeColor = muted;
-            statusPanel.Controls.Add(stateLabel); statusPanel.Controls.Add(statsLabel);
-            statusPanel.Resize += delegate { stateLabel.Width = Math.Max(10, statusPanel.ClientSize.Width - 24); };
-            layout.Controls.Add(statusPanel, 0, 3);
-
-            FlowLayoutPanel bottom = Flow();
-            startButton.Text = "Start clicking  F9";
-            StyleButton(startButton);
-            startButton.Width = 166;
-            UiTheme.StyleButton(startButton, true);
-            startButton.Click += delegate { Toggle(); };
-            stopButton.Text = "Stop  F10";
-            StyleButton(stopButton);
-            stopButton.Width = 115;
-            stopButton.Click += delegate { Stop(); };
-            bottom.Controls.Add(startButton); bottom.Controls.Add(stopButton);
-            Button testPad = MakeButton("Check input", delegate { OpenInputDiagnostics(); });
-            testPad.Width = 112;
-            bottom.Controls.Add(testPad); editButtons.Add(testPad);
-            Button hide = MakeButton("Hide to tray", delegate { HideToTray(); });
-            hide.Width = 116;
-            bottom.Controls.Add(hide);
-            tips.SetToolTip(hide, "Hide this window while the app stays open. Double-click the tray icon to restore it. F10 still stops the macro.");
-            tips.SetToolTip(startButton, "Start the current mode, or stop its current session. Only the selected target receives input while focused.");
-            hotkeyLabel.AutoSize = true;
-            bottom.Resize += delegate { hotkeyLabel.MaximumSize = new Size(Math.Max(100, bottom.ClientSize.Width - 4), 0); };
-            hotkeyLabel.ForeColor = muted;
-            hotkeyLabel.Margin = new Padding(0, 5, 0, 0);
-            hotkeyLabel.Text = "Only sends while the selected window is focused. Stop before typing in the target.";
-            bottom.SetFlowBreak(bottom.Controls[bottom.Controls.Count - 1], true);
-            bottom.Controls.Add(hotkeyLabel);
-            layout.Controls.Add(bottom, 0, 4);
+            return card;
         }
+        Control TimerOption(string caption, NumericUpDown field)
+        {
+            TableLayoutPanel cell = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0, 0, 12, 0) };
+            cell.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            cell.RowStyles.Add(new RowStyle(SizeType.Absolute, 18)); cell.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            cell.Controls.Add(new Label { Text = caption, Dock = DockStyle.Fill, Margin = Padding.Empty, ForeColor = UiTheme.Muted, Font = new Font("Segoe UI", 8.5F), AutoEllipsis = true }, 0, 0);
+            field.Dock = DockStyle.Fill; field.Margin = new Padding(0, 1, 0, 0); cell.Controls.Add(field, 0, 1); return cell;
+        }
+        void FitWorkspaceNavigation()
+        {
+            bool compact = ClientSize.Width < 1100;
+            workspaceShell.ColumnStyles[0].Width = compact ? 72 : 188;
+            navigation.Compact = compact;
+            sidebarName.Visible = sidebarDetail.Visible = !compact;
+            sidebarMark.Left = compact ? 20 : 16;
+            sidebarVersion.Text = compact ? "v2.0" : "WINDOWS APP\r\nVersion " + BrandAssets.Version;
+            sidebarVersion.Padding = compact ? new Padding(0, 0, 0, 8) : new Padding(18, 0, 8, 8);
+            sidebarVersion.TextAlign = compact ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
+        }
+        void UpdatePageHeading()
+        {
+            int index = modes.SelectedIndex;
+            if (index < 0 || index > DevicesMode) return;
+            string[] titles = { "Mouse clicker", "Routines", "Record & replay", "Your profiles", "Across your devices" };
+            string[] descriptions = { "Choose your button, timing and numbered click points.", "Give every key or click its own independent schedule.", "Capture a sequence, review it, then play it back.", "Find a saved setup or keep your current workspace for later.", "Prepare a touch routine for the Android app." };
+            pageTitle.Text = titles[index]; pageDescription.Text = descriptions[index];
+            syncingNavigation = true;
+            try { navigation.SelectedIndex = index; } finally { syncingNavigation = false; }
+        }
+        void UpdateRunBadge()
+        {
+            if (stateBadgeHost == null) return;
+            bool diagnostics = inputDiagnostics != null && !inputDiagnostics.IsDisposed;
+            bool recording = sequencePanel != null && sequencePanel.IsRecording;
+            bool armed = engine.IsArmed || sequencePanel != null && sequencePanel.IsBusy;
+            string label = IsArrangingPoints ? "ARRANGING" : diagnostics ? "INPUT CHECK" : recording ? "RECORDING" : armed ? (engine.IsSending || sequencePanel.IsSending ? "RUNNING" : "WAITING") : "STOPPED";
+            Color tone = recording ? Color.Salmon : armed ? UiTheme.Accent : UiTheme.Muted;
+            stateBadge.Text = label; stateBadge.ForeColor = tone;
+            stateBadgeHost.BackColor = UiTheme.Blend(UiTheme.SurfaceRaised, tone, 0.10F);
+        }
+        string ActionLabel(string caption, string shortcut) { return shortcut.Length > 4 ? caption : caption + "  " + shortcut; }
 
         FlowLayoutPanel Flow() { return new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = true, Margin = new Padding(0), Padding = new Padding(0, 3, 0, 0) }; }
         void StyleNumber(NumericUpDown field, int min, int max, int value)
@@ -402,11 +516,10 @@ namespace FarmMacro
             recordLabel = RegisterOne(RecordHotkey, 0x77, "F8", failed);
             sequencePanel.SetRecordHotkeyLabel(recordLabel);
             sequencePanel.SetPlaybackAllowed(hotkeys.Contains(StopHotkey));
-            startButton.Text = "Start clicking  " + toggleLabel;
-            stopButton.Text = "Stop  " + stopLabel;
-            startButton.Width = toggleLabel.Length > 4 ? 220 : 166;
-            stopButton.Width = stopLabel.Length > 4 ? 190 : 115;
+            startButton.Text = ActionLabel("Start clicking", toggleLabel);
+            stopButton.Text = ActionLabel("Stop", stopLabel);
             hotkeyLabel.Text = "Start / stop  " + toggleLabel + "     Stop  " + stopLabel + "     Record  " + recordLabel + "     Pick point  " + pointLabel;
+            tips.SetToolTip(hotkeyLabel, hotkeyLabel.Text);
             hint.Text = "Each row repeats independently. First after staggers its start; pick click points with " + pointLabel + ".";
             quickClickPanel.SetPointShortcut(pointLabel);
             startButton.Enabled = hotkeys.Contains(StopHotkey);
@@ -448,7 +561,8 @@ namespace FarmMacro
             if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) { inputDiagnostics.Activate(); return; }
             inputDiagnostics = new InputDiagnosticsForm(target, native, delegate(KeyboardInputMode mode) { ApplyKeyboardMode(mode, true); }, OpenTestPad);
             modes.Enabled = false; targets.Enabled = false;
-            inputDiagnostics.FormClosed += delegate { inputDiagnostics = null; modes.Enabled = true; targets.Enabled = true; };
+            navigation.NavigationEnabled = false;
+            inputDiagnostics.FormClosed += delegate { inputDiagnostics = null; modes.Enabled = true; targets.Enabled = true; navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsArrangingPoints; };
             inputDiagnostics.Show(this);
         }
         void ApplyKeyboardMode(KeyboardInputMode mode, bool persist)
@@ -469,12 +583,13 @@ namespace FarmMacro
             hint.Text = "Each row repeats independently. First after staggers its start; pick click points with F11.";
             statsLabel.Text = "0 OS-accepted presses / clicks    |    00:00:00 active";
             MinimumSize = Size.Empty;
+            MaximumSize = new Size(4096, 4096);
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             Location = new Point(-20000, -20000);
             Show();
             string[] names = new string[] { "clicker", "routines", "recorder", "profiles", "devices" };
-            foreach (Size size in new Size[] { new Size(1080, 820), new Size(900, 690) })
+            foreach (Size size in new Size[] { new Size(1280, 860), new Size(1080, 820), new Size(900, 690) })
             {
                 Size = size;
                 for (int index = 0; index < modes.TabPages.Count; index++)
@@ -497,7 +612,7 @@ namespace FarmMacro
             profilePanel.RenderIncludedPresetsPreview(Path.Combine(folder, "included-presets-650.png"));
             modes.SelectedIndex = ClickerMode;
             quickClickPanel.SetPoints(new[] { new ClickPoint { X = 120, Y = 150 }, new ClickPoint { X = 360, Y = 150 }, new ClickPoint { X = 360, Y = 330 } });
-            foreach (Size size in new[] { new Size(1080, 820), new Size(900, 690) })
+            foreach (Size size in new[] { new Size(1280, 860), new Size(1080, 820), new Size(900, 690) })
             {
                 Size = size; PerformLayout(); Application.DoEvents(); TickEngine(); AssertPreviewLayout();
                 using (Bitmap bitmap = new Bitmap(Width, Height))
@@ -514,12 +629,14 @@ namespace FarmMacro
         {
             if (modes.TabPages.Count != 5) throw new InvalidOperationException("The workspace must show five pages.");
             if (!modes.Parent.ClientRectangle.Contains(modes.Bounds)) throw new InvalidOperationException("The workspace extends beyond the window.");
-            for (int index = 0; index < modes.TabPages.Count; index++)
-            {
-                Rectangle tab = modes.GetTabRect(index);
-                if (tab.Left < 0 || tab.Right > modes.ClientSize.Width || tab.Height < 30)
-                    throw new InvalidOperationException("A navigation tab is clipped at this preview size.");
-            }
+            if (!modes.HideHeaders || navigation.SelectedIndex != modes.SelectedIndex)
+                throw new InvalidOperationException("The sidebar and workspace page are out of sync.");
+            navigation.AssertLayout();
+            if (stateLabel.Height < 18 || stateBadge.Height < 16 || indefiniteTimers.Height < 20)
+                throw new InvalidOperationException("Session status or timer controls are clipped.");
+            if (modes.ClientSize.Height < 300) throw new InvalidOperationException("The workspace has too little space for its controls.");
+            if (String.IsNullOrWhiteSpace(pageTitle.Text) || String.IsNullOrWhiteSpace(stateLabel.Text) || String.IsNullOrWhiteSpace(stateBadge.Text))
+                throw new InvalidOperationException("The workspace heading or session state is missing.");
             if (!startButton.Parent.ClientRectangle.Contains(startButton.Bounds) || !stopButton.Parent.ClientRectangle.Contains(stopButton.Bounds))
                 throw new InvalidOperationException("The primary start or stop control is clipped.");
             if (modes.SelectedIndex == ClickerMode && quickClickPanel.CaptureSettings().Input != "Left click")
@@ -730,14 +847,17 @@ namespace FarmMacro
         }
         void SetEditing(bool enabled)
         {
+            navigation.NavigationEnabled = enabled && !sequencePanel.IsBusy && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
             grid.Enabled = enabled; targets.Enabled = enabled; presets.Enabled = enabled;
             quickClickPanel.SetEditing(enabled);
             countdown.Enabled = enabled; indefiniteTimers.Enabled = enabled; session.Enabled = enabled && !indefiniteTimers.Checked;
             foreach (Button b in editButtons) b.Enabled = enabled;
-            startButton.Text = (enabled ? modes.SelectedIndex == ClickerMode ? "Start clicking  " : "Start routine  " : "Stop session  ") + toggleLabel;
+            startButton.Text = ActionLabel(enabled ? modes.SelectedIndex == ClickerMode ? "Start clicking" : "Start routine" : "Stop session", toggleLabel);
         }
         void TickEngine()
         {
+            navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
+            UpdateRunBadge();
             if (IsArrangingPoints)
             {
                 if (NativeInput.IsEmergencyStopPressed()) { Stop(); return; }
@@ -771,7 +891,7 @@ namespace FarmMacro
                 ShowStatus(sequencePanel.Status, false);
                 stateLabel.ForeColor = sequencePanel.IsRecording ? Color.Salmon : sequencePanel.IsSending ? Color.FromArgb(109, 221, 177) : textColor;
                 statsLabel.Text = sequencePanel.IsRecording ? sequencePanel.TotalActions.ToString("N0") + " recorded events" : sequencePanel.TotalActions.ToString("N0") + " OS-accepted replay presses / clicks    |    " + sequencePanel.ActiveDuration.ToString(@"hh\:mm\:ss") + " active";
-                startButton.Text = sequencePanel.IsRecording ? "Finish record  " + toggleLabel : sequencePanel.IsBusy ? "Stop session  " + toggleLabel : "Play sequence  " + toggleLabel;
+                startButton.Text = ActionLabel(sequencePanel.IsRecording ? "Finish record" : sequencePanel.IsBusy ? "Stop session" : "Play sequence", toggleLabel);
                 return;
             }
             if (!engine.IsArmed) SetEditing(true);
@@ -790,8 +910,10 @@ namespace FarmMacro
         }
         void ShowStatus(string message, bool error)
         {
-            lastStatus = message; stateLabel.Text = message;
+            if (lastStatus != message) { lastStatus = message; tips.SetToolTip(stateLabel, message); }
+            stateLabel.Text = message;
             stateLabel.ForeColor = error ? Color.Salmon : textColor;
+            UpdateRunBadge();
         }
         void CapturePoint()
         {

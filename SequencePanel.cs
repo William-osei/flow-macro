@@ -67,48 +67,62 @@ namespace FarmMacro
             Dock = DockStyle.Fill;
             BackColor = UiTheme.Background;
             ForeColor = textColor;
-            Font = new Font("Segoe UI", 9F);
+            Font = UiTheme.BodyFont;
             AutoScroll = true;
+            AutoScrollMinSize = new Size(740, 300);
 
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(10), MinimumSize = new Size(0, 270) };
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 6, Padding = new Padding(6), Margin = new Padding(0), MinimumSize = new Size(740, 300) };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 38));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 0));
             Controls.Add(layout);
 
+            TableLayoutPanel actionBar = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+            actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            actionBar.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 228));
+            actionBar.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             FlowLayoutPanel toolbar = Flow();
-            recordButton = Button("Record  F8", delegate { ToggleRecording(); }, 109);
-            playButton = Button("Play", delegate { TogglePlayback(); }, 65);
+            recordButton = Button("Record  F8", delegate { ToggleRecording(); }, 112);
+            UiTheme.StyleButton(recordButton, true);
+            playButton = Button("Play", delegate { TogglePlayback(); }, 76);
             toolbar.Controls.Add(recordButton);
             toolbar.Controls.Add(playButton);
-            toolbar.Controls.Add(Button("Stop", delegate { Stop(); }, 64));
-            AddEditorButton(toolbar, "Save", delegate { SaveSequence(); }, 74);
-            AddEditorButton(toolbar, "Load", delegate { LoadSequence(true); }, 74);
-            AddEditorButton(toolbar, "Clear", delegate { ClearSequence(); }, 74);
-            layout.Controls.Add(toolbar, 0, 0);
+            toolbar.Controls.Add(Button("Stop", delegate { Stop(); }, 68));
+            FlowLayoutPanel files = Flow(); files.FlowDirection = FlowDirection.RightToLeft;
+            AddEditorButton(files, "Clear", delegate { ClearSequence(); }, 68);
+            AddEditorButton(files, "Load", delegate { LoadSequence(true); }, 68);
+            AddEditorButton(files, "Save", delegate { SaveSequence(); }, 68);
+            actionBar.Controls.Add(toolbar, 0, 0); actionBar.Controls.Add(files, 1, 0);
+            layout.Controls.Add(actionBar, 0, 0);
 
             FlowLayoutPanel editorTools = Flow();
             examples.DropDownStyle = ComboBoxStyle.DropDownList;
             examples.Items.AddRange(new object[] { "Single click", "Double-click", "Press Space" });
             examples.SelectedIndex = 0;
-            examples.Width = 164; examples.Margin = new Padding(0, 0, 7, 0);
+            examples.Width = 150; examples.Margin = new Padding(0, 2, 8, 0);
             examples.AccessibleName = "Routine example";
             UiTheme.StyleCombo(examples); editorTools.Controls.Add(examples); editControls.Add(examples);
-            AddEditorButton(editorTools, "Use example", delegate { LoadPreset(); }, 107);
+            AddEditorButton(editorTools, "Use example", delegate { LoadPreset(); }, 108);
             AddEditorButton(editorTools, "+ Key", delegate { AddPair("Space"); }, 74);
             AddEditorButton(editorTools, "+ Click", delegate { AddPair("Left click"); }, 80);
             AddEditorButton(editorTools, "Remove", delegate { if (EditorGrid.CurrentRow != null) EditorGrid.Rows.Remove(EditorGrid.CurrentRow); }, 80);
             layout.Controls.Add(editorTools, 0, 1);
 
-            FlowLayoutPanel settings = Flow();
-            indefinite.Text = "Run indefinitely";
-            indefinite.AutoSize = true;
+            CardPanel settingsCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 6, 12, 6), Margin = new Padding(0, 4, 0, 0) };
+            TableLayoutPanel settings = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Margin = new Padding(0) };
+            settings.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 138));
+            for (int column = 0; column < 4; column++) settings.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
+            settings.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            indefinite.Text = "Infinite replay";
+            indefinite.Dock = DockStyle.Fill;
+            indefinite.AutoSize = false;
             indefinite.Checked = true;
             indefinite.ForeColor = textColor;
-            indefinite.Margin = new Padding(0, 4, 12, 0);
+            indefinite.Margin = new Padding(0, 0, 8, 0);
             indefinite.CheckedChanged += delegate
             {
                 if (loadingSettings) return;
@@ -117,19 +131,19 @@ namespace FarmMacro
                 SetEditing();
                 SetStatus(indefinite.Checked ? "Runs until you stop it. Loop gap still applies." : "Set the loop count or a timed stop for replay.", false);
             };
-            settings.Controls.Add(indefinite);
+            settings.Controls.Add(indefinite, 0, 0);
             editControls.Add(indefinite);
-            AddNumber(settings, "Delay s", countdown, 1, 30, 3, 48);
-            AddNumber(settings, "Loops", loops, 0, 100000, 0, 64);
-            AddNumber(settings, "Gap ms", gap, 0, 60000, 1000, 66);
-            AddNumber(settings, "Limit s", limit, 0, 86400, 0, 66);
-            layout.Controls.Add(settings, 0, 3);
+            settings.Controls.Add(ReplayField("Start delay · s", countdown, 1, 30, 3), 1, 0);
+            settings.Controls.Add(ReplayField("Loops", loops, 0, 100000, 0), 2, 0);
+            settings.Controls.Add(ReplayField("Loop gap · ms", gap, 0, 60000, 1000), 3, 0);
+            settings.Controls.Add(ReplayField("Stop after · s", limit, 0, 86400, 0), 4, 0);
+            settingsCard.Controls.Add(settings); layout.Controls.Add(settingsCard, 0, 3);
 
             EditorGrid = new DataGridView { Dock = DockStyle.Fill, BackgroundColor = surface, BorderStyle = BorderStyle.None,
                 AllowUserToAddRows = false, AllowUserToDeleteRows = false, RowHeadersVisible = false,
                 AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill, MultiSelect = false,
                 SelectionMode = DataGridViewSelectionMode.CellSelect, EnableHeadersVisualStyles = false, ColumnHeadersHeight = 29 };
-            EditorGrid.RowTemplate.Height = 28;
+            EditorGrid.RowTemplate.Height = 30;
             EditorGrid.GridColor = Color.FromArgb(50, 58, 72);
             EditorGrid.ColumnHeadersDefaultCellStyle = new DataGridViewCellStyle { BackColor = Color.FromArgb(42, 50, 66), ForeColor = textColor,
                 SelectionBackColor = Color.FromArgb(42, 50, 66), Font = new Font(Font, FontStyle.Bold) };
@@ -145,17 +159,21 @@ namespace FarmMacro
             EditorGrid.Columns.Add(new DataGridViewTextBoxColumn { Name = "X", HeaderText = "Click X", FillWeight = 65 });
             EditorGrid.Columns.Add(new DataGridViewTextBoxColumn { Name = "Y", HeaderText = "Click Y", FillWeight = 65 });
             UiTheme.StyleGrid(EditorGrid);
-            EditorGrid.RowTemplate.Height = 28;
+            EditorGrid.RowTemplate.Height = 30;
+            EditorGrid.ColumnHeadersHeight = 32;
             EditorGrid.DataError += delegate(object sender, DataGridViewDataErrorEventArgs e) { e.ThrowException = false; SetStatus("Choose a supported input and Down or Up event.", true); };
             EditorGrid.RowsAdded += delegate { UpdateExplanation(); };
             EditorGrid.RowsRemoved += delegate { UpdateExplanation(); };
             EditorGrid.CellValueChanged += delegate { UpdateExplanation(); };
             editControls.Add(EditorGrid);
-            layout.Controls.Add(EditorGrid, 0, 2);
+            CardPanel eventsCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(1), Margin = new Padding(0, 0, 0, 2) };
+            eventsCard.Controls.Add(EditorGrid); layout.Controls.Add(eventsCard, 0, 2);
 
             explanation.Dock = DockStyle.Fill;
             explanation.ForeColor = muted;
-            explanation.Padding = new Padding(0, 3, 0, 0);
+            explanation.Padding = new Padding(2, 4, 0, 0);
+            explanation.AutoEllipsis = true;
+            explanation.AccessibleDescription = "Focus loss releases held inputs and restarts the current pass. Stop before typing. Continuous pointer or camera movement is not recorded.";
             UpdateExplanation();
             layout.Controls.Add(explanation, 0, 4);
             statusLabel.Dock = DockStyle.Fill;
@@ -173,10 +191,10 @@ namespace FarmMacro
         }
         Button Button(string text, EventHandler handler, int width)
         {
-            Button button = new ModernButton { Text = text, Width = width, Height = 29, Margin = new Padding(0, 0, 5, 0),
+            Button button = new ModernButton { Text = text, Width = width, Height = 32, Margin = new Padding(0, 2, 6, 0), Danger = text == "Stop", Subtle = text == "Save" || text == "Load" || text == "Clear",
                 FlatStyle = FlatStyle.Flat, BackColor = surface, ForeColor = textColor, Cursor = Cursors.Hand };
             button.FlatAppearance.BorderColor = Color.FromArgb(61, 72, 90);
-            UiTheme.StyleButton(button, text == "Play");
+            UiTheme.StyleButton(button, false);
             button.Click += handler;
             return button;
         }
@@ -184,19 +202,22 @@ namespace FarmMacro
         {
             Button button = Button(text, handler, width); row.Controls.Add(button); editControls.Add(button);
         }
-        void AddNumber(FlowLayoutPanel row, string label, NumericUpDown input, int min, int max, int value, int width)
+        Control ReplayField(string label, NumericUpDown input, int min, int max, int value)
         {
-            row.Controls.Add(new Label { Text = label, AutoSize = true, Margin = new Padding(0, 5, 5, 0), ForeColor = muted });
-            input.Minimum = min; input.Maximum = max; input.Value = value; input.Width = width;
-            input.Margin = new Padding(0, 1, 13, 0); input.BackColor = surface; input.ForeColor = textColor;
+            TableLayoutPanel field = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0, 0, 8, 0) };
+            field.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            field.RowStyles.Add(new RowStyle(SizeType.Absolute, 15)); field.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            field.Controls.Add(new Label { Text = label, Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = muted, AutoEllipsis = true }, 0, 0);
+            input.Minimum = min; input.Maximum = max; input.Value = value; input.Dock = DockStyle.Fill;
+            input.Margin = new Padding(0); input.BackColor = surface; input.ForeColor = textColor;
             UiTheme.StyleNumber(input);
-            row.Controls.Add(input); editControls.Add(input);
+            field.Controls.Add(input, 0, 1); editControls.Add(input); return field;
         }
 
         public void SetRecordHotkeyLabel(string value)
         {
             recordKey = value;
-            recordButton.Width = value.Length > 3 ? 185 : 109;
+            recordButton.Width = value.Length > 3 ? 185 : 112;
             recordButton.Text = recorder.IsRecording ? "Finish  " + recordKey : "Record  " + recordKey;
         }
         public void SetPlaybackAllowed(bool value)
@@ -360,9 +381,9 @@ namespace FarmMacro
                     if (Int32.TryParse(Convert.ToString(row.Cells[0].Value), out value) && value >= 0) milliseconds += value;
                 }
             int count = EditorGrid == null ? 0 : EditorGrid.Rows.Count;
-            explanation.Text = count == 0 ? "Record a routine or start with an example. Keys, holds and click points are editable." :
+            explanation.Text = count == 0 ? "Record actions, add events or use an example. Review the sequence before playing." :
                 count + " events · about " + (milliseconds / 1000.0).ToString("0.##", CultureInfo.InvariantCulture) + " seconds per pass, plus the loop gap.";
-            explanation.Text += "\nFocus loss releases held inputs and restarts this pass. Stop before typing; camera motion is not recorded.";
+            if (count > 0) explanation.Text += " Focus pauses restart this pass.";
         }
         List<MacroStep> ReadSteps()
         {

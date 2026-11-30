@@ -102,3 +102,11 @@ $routeSources += Join-Path $projectRoot 'tests\PointRouteTests.cs'
 if ($LASTEXITCODE -ne 0) { throw 'Point route test compilation failed.' }
 & $routeExecutable
 if ($LASTEXITCODE -ne 0) { throw 'Point route tests failed.' }
+
+$workspaceExecutable = Join-Path $buildPath 'WorkspaceTests.exe'
+$workspaceSources = @((Get-ChildItem -LiteralPath $projectRoot -Filter '*.cs' -File).FullName)
+$workspaceSources += Join-Path $projectRoot 'tests\WorkspaceTests.cs'
+& $compilerPath /nologo /target:exe /main:WorkspaceTests /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Web.Extensions.dll "/out:$workspaceExecutable" @workspaceSources
+if ($LASTEXITCODE -ne 0) { throw 'Workspace test compilation failed.' }
+& $workspaceExecutable
+if ($LASTEXITCODE -ne 0) { throw 'Workspace tests failed.' }

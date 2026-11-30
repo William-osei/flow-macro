@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0 — 2026-11-30
+
+- Redesigned the Windows workspace with an adaptive sidebar, a compact navigation rail for smaller windows, and clearer page headings.
+- Kept the selected target and session controls in consistent positions across all five pages, with a visible status badge, counts and primary Start/Stop actions.
+- Reworked mouse settings, numbered-point controls, routine toolbars, recording tools, profile management and device-transfer cards with aligned fields and more deliberate spacing.
+- Refined the shared navy/mint palette, cards, button states, typography and native window styling. Updated the help guide and input-check dialog to match.
+- Renamed mouse Click position to Destination, continuous clicking to Run until I stop it, and the profile starter browser to Browse starter presets.
+- Preserved macro behavior, keyboard shortcuts, local settings and workspace profile compatibility. Launching, importing and loading continue to stay stopped.
+- Android remains the unchanged 1.6.0 preview. Live target-app and phone behavior are not established by interface previews.
+
 ## 1.7.0 — 2026-11-16
 
 - Added ordered multi-point clicking to the Windows Mouse clicker page, with numbered circles, Arrange points and F11 append.

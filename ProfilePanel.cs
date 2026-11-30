@@ -45,24 +45,24 @@ namespace FarmMacro
             ForeColor = UiTheme.Text;
             Font = UiTheme.BodyFont;
             AutoScroll = true;
-            AutoScrollMinSize = new Size(0, 270);
+            AutoScrollMinSize = new Size(760, 300);
 
             TableLayoutPanel layout = new TableLayoutPanel();
             layout.Dock = DockStyle.Fill;
-            layout.Padding = new Padding(12);
+            layout.Padding = new Padding(0);
             layout.Margin = new Padding(0);
             layout.ColumnCount = 2;
             layout.RowCount = 1;
-            layout.MinimumSize = new Size(660, 270);
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 224));
+            layout.MinimumSize = new Size(760, 300);
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 252));
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             Controls.Add(layout);
 
             CardPanel libraryCard = new CardPanel();
             libraryCard.Dock = DockStyle.Fill;
-            libraryCard.Padding = new Padding(14);
-            libraryCard.Margin = new Padding(0, 0, 12, 0);
+            libraryCard.Padding = new Padding(16);
+            libraryCard.Margin = new Padding(0, 0, 14, 0);
             layout.Controls.Add(libraryCard, 0, 0);
 
             TableLayoutPanel libraryLayout = new TableLayoutPanel();
@@ -71,11 +71,11 @@ namespace FarmMacro
             libraryLayout.RowCount = 5;
             libraryLayout.Margin = new Padding(0);
             libraryLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
-            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 25));
+            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             libraryCard.Controls.Add(libraryLayout);
             countLabel.Text = "SAVED PROFILES";
             countLabel.ForeColor = UiTheme.Muted;
@@ -108,7 +108,7 @@ namespace FarmMacro
             names.ForeColor = UiTheme.Text;
             names.IntegralHeight = false;
             names.DrawMode = DrawMode.OwnerDrawFixed;
-            names.ItemHeight = 38;
+            names.ItemHeight = 44;
             names.AccessibleName = "Saved profile names";
             names.DrawItem += DrawProfile;
             names.SelectedIndexChanged += delegate { if (!refreshing) SelectProfile(); };
@@ -117,15 +117,15 @@ namespace FarmMacro
             emptyLabel.Dock = DockStyle.Fill;
             emptyLabel.ForeColor = UiTheme.Muted;
             emptyLabel.Text = "No profiles yet.\r\n\r\nSave your setup or choose an included preset below.";
-            emptyLabel.Padding = new Padding(2, 18, 6, 0);
+            emptyLabel.Padding = new Padding(4, 16, 6, 0);
             listHost.Controls.Add(emptyLabel);
 
             Button presets = new ModernButton();
-            presets.Text = "Included presets";
+            presets.Text = "Browse starter presets";
             presets.Dock = DockStyle.Fill;
-            presets.Margin = new Padding(0, 5, 0, 3);
+            presets.Margin = new Padding(0, 6, 0, 2);
             presets.AccessibleDescription = "Browse the portable example profiles included with this app. Adding one never starts playback.";
-            UiTheme.StyleButton(presets, true);
+            UiTheme.StyleButton(presets, false);
             presets.Click += delegate { BrowsePresets(); };
             libraryLayout.Controls.Add(presets, 0, 3);
 
@@ -153,7 +153,7 @@ namespace FarmMacro
 
             CardPanel editorCard = new CardPanel();
             editorCard.Dock = DockStyle.Fill;
-            editorCard.Padding = new Padding(18, 14, 18, 12);
+            editorCard.Padding = new Padding(20, 16, 20, 14);
             editorCard.Margin = new Padding(0);
             layout.Controls.Add(editorCard, 1, 0);
             TableLayoutPanel editor = new TableLayoutPanel();
@@ -162,23 +162,23 @@ namespace FarmMacro
             editor.RowCount = 7;
             editor.Margin = new Padding(0);
             editor.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 23));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 35));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 29));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 24));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 39));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 49));
             editor.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 26));
+            editor.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             editorCard.Controls.Add(editor);
 
             Label title = new Label();
-            title.Text = "Your setups, ready to load";
-            title.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            title.Text = "Profile details";
+            title.Font = new Font("Segoe UI", 16F, FontStyle.Bold);
             title.Dock = DockStyle.Fill;
             title.ForeColor = UiTheme.Text;
             editor.Controls.Add(title, 0, 0);
             Label description = new Label();
-            description.Text = "Save clicks, keyboard timers and recordings together in one named setup.";
+            description.Text = "Your clicks, timers and recordings, saved together.";
             description.ForeColor = UiTheme.Muted;
             description.Dock = DockStyle.Fill;
             editor.Controls.Add(description, 0, 1);
@@ -193,7 +193,7 @@ namespace FarmMacro
             profileName.BackColor = UiTheme.SurfaceRaised;
             profileName.ForeColor = UiTheme.Text;
             profileName.BorderStyle = BorderStyle.FixedSingle;
-            profileName.Font = new Font("Segoe UI", 11F);
+            profileName.Font = new Font("Segoe UI", 12F);
             profileName.AccessibleName = "Profile name";
             profileName.Margin = new Padding(0, 1, 0, 0);
             profileName.KeyDown += delegate(object sender, KeyEventArgs e)
@@ -208,29 +208,29 @@ namespace FarmMacro
             buttons.WrapContents = false;
             Button saveButton = new ModernButton();
             saveButton.Text = "Save current";
-            saveButton.Size = new Size(120, 34);
-            saveButton.Margin = new Padding(0, 3, 10, 0);
+            saveButton.Size = new Size(116, 38);
+            saveButton.Margin = new Padding(0, 3, 8, 0);
             UiTheme.StyleButton(saveButton, true);
             saveButton.Click += delegate { SaveCurrent(); };
             buttons.Controls.Add(saveButton);
             loadButton.Text = "Load selected";
-            loadButton.Size = new Size(120, 34);
-            loadButton.Margin = new Padding(0, 3, 10, 0);
+            loadButton.Size = new Size(116, 38);
+            loadButton.Margin = new Padding(0, 3, 8, 0);
             UiTheme.StyleButton(loadButton, false);
             loadButton.Enabled = false;
             loadButton.Click += delegate { LoadSelected(); };
             buttons.Controls.Add(loadButton);
             Button importButton = new ModernButton();
             importButton.Text = "Import";
-            importButton.Size = new Size(84, 34);
-            importButton.Margin = new Padding(0, 3, 10, 0);
+            importButton.Size = new Size(78, 38);
+            importButton.Margin = new Padding(0, 3, 8, 0);
             UiTheme.StyleButton(importButton, false);
             importButton.AccessibleDescription = "Add a JSON profile to this library without loading or starting it.";
             importButton.Click += delegate { ImportProfile(); };
             buttons.Controls.Add(importButton);
             Button exportButton = new ModernButton();
             exportButton.Text = "Export";
-            exportButton.Size = new Size(84, 34);
+            exportButton.Size = new Size(78, 38);
             exportButton.Margin = new Padding(0, 3, 0, 0);
             UiTheme.StyleButton(exportButton, false);
             exportButton.AccessibleDescription = "Save the selected profile as a portable JSON file.";
@@ -239,16 +239,16 @@ namespace FarmMacro
             editor.Controls.Add(buttons, 0, 4);
 
             summary.Dock = DockStyle.Fill;
-            summary.ForeColor = UiTheme.Muted;
+            summary.ForeColor = UiTheme.Text;
             summary.Text = "Load a setup, then choose a mode to run.";
             summary.AutoEllipsis = true;
-            summary.Margin = new Padding(0, 5, 0, 0);
+            summary.Margin = new Padding(0, 11, 0, 0);
             editor.Controls.Add(summary, 0, 5);
             statusLabel.Dock = DockStyle.Fill;
             statusLabel.ForeColor = UiTheme.Muted;
             statusLabel.AutoEllipsis = true;
             statusLabel.Text = status;
-            statusLabel.Margin = new Padding(0, 5, 0, 0);
+            statusLabel.Margin = new Padding(0, 7, 0, 0);
             editor.Controls.Add(statusLabel, 0, 6);
             VisibleChanged += delegate { if (Visible) RefreshProfiles(); };
             RefreshProfiles();
@@ -262,8 +262,15 @@ namespace FarmMacro
                 e.Graphics.FillRectangle(brush, e.Bounds);
             if (selected)
                 using (SolidBrush accent = new SolidBrush(UiTheme.Accent))
-                    e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + 7, 3, e.Bounds.Height - 14);
-            Rectangle text = new Rectangle(e.Bounds.Left + 12, e.Bounds.Top, Math.Max(0, e.Bounds.Width - 18), e.Bounds.Height);
+                    e.Graphics.FillRectangle(accent, e.Bounds.Left, e.Bounds.Top + 10, 3, e.Bounds.Height - 20);
+            using (Pen icon = new Pen(selected ? UiTheme.Accent : UiTheme.Muted, 1.2F))
+            {
+                Rectangle file = new Rectangle(e.Bounds.Left + 12, e.Bounds.Top + (e.Bounds.Height - 16) / 2, 12, 16);
+                e.Graphics.DrawRectangle(icon, file);
+                e.Graphics.DrawLine(icon, file.Left + 3, file.Top + 6, file.Right - 3, file.Top + 6);
+                e.Graphics.DrawLine(icon, file.Left + 3, file.Top + 10, file.Right - 3, file.Top + 10);
+            }
+            Rectangle text = new Rectangle(e.Bounds.Left + 34, e.Bounds.Top, Math.Max(0, e.Bounds.Width - 40), e.Bounds.Height);
             TextRenderer.DrawText(e.Graphics, Convert.ToString(names.Items[e.Index]), names.Font, text,
                 selected ? UiTheme.Text : UiTheme.Muted,
                 TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);

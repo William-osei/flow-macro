@@ -15,45 +15,50 @@ namespace FarmMacro
         {
             previewMode = preview;
             Text = BrandAssets.AppName + " - Quick help";
-            Size = new Size(740, 650);
+            Size = new Size(780, 680);
             MinimumSize = new Size(600, 460);
             StartPosition = FormStartPosition.CenterParent;
             BackColor = UiTheme.Background;
             ForeColor = UiTheme.Text;
             Font = UiTheme.BodyFont;
+            UiTheme.StyleWindow(this);
             appIcon = BrandAssets.LoadIcon(); Icon = appIcon;
             mark = BrandAssets.CreateMark(96);
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20), ColumnCount = 1, RowCount = 3 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 76));
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(24, 18, 24, 16), ColumnCount = 1, RowCount = 3, Margin = new Padding(0) };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 94));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 45));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             Controls.Add(layout);
-            Panel header = new Panel { Dock = DockStyle.Fill };
-            header.Controls.Add(new PictureBox { Image = mark, SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(0, 2), Size = new Size(48, 48) });
-            header.Controls.Add(new Label { Text = BrandAssets.AppName + " " + BrandAssets.Version, Location = new Point(62, 0), AutoSize = true, Font = new Font("Segoe UI", 21, FontStyle.Bold) });
-            header.Controls.Add(new Label { Text = "A short guide to your local macro workspace.", Location = new Point(64, 42), AutoSize = true, ForeColor = UiTheme.Muted });
+            TableLayoutPanel header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = new Padding(0) };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 60)); header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 20)); header.RowStyles.Add(new RowStyle(SizeType.Absolute, 36)); header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            PictureBox emblem = new PictureBox { Image = mark, SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Top, Height = 48, Margin = new Padding(0, 9, 12, 0) };
+            header.Controls.Add(emblem, 0, 0); header.SetRowSpan(emblem, 3);
+            header.Controls.Add(new Label { Text = "FLOW MACRO  /  " + BrandAssets.Version, Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = UiTheme.Muted, Font = UiTheme.ButtonFont }, 1, 0);
+            header.Controls.Add(new Label { Text = "Quick guide", Dock = DockStyle.Fill, Margin = new Padding(0), Font = new Font("Segoe UI", 22F, FontStyle.Bold) }, 1, 1);
+            header.Controls.Add(new Label { Text = "Choose a workflow. Keep every step in your control.", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 0), ForeColor = UiTheme.Muted }, 1, 2);
             layout.Controls.Add(header, 0, 0);
             ModernTabControl tabs = new ModernTabControl { Dock = DockStyle.Fill };
             UiTheme.StyleTabs(tabs);
             TabPage guide = Page("Getting started");
-            TabPage updates = Page("What's new");
+            TabPage updates = Page("Release notes");
             tabs.TabPages.Add(guide); tabs.TabPages.Add(updates);
             FlowLayoutPanel guideFlow = Sections(guide);
-            AddCard(guideFlow, "Start with the mouse clicker", "Choose a target window, a mouse button and an interval. Use single, double or custom click bursts, then focus the target during the countdown. Choose an exact total, a timed session or infinite clicking.");
-            AddCard(guideFlow, "Place numbered click points", "Choose Multiple points, then Arrange points. Click empty space in the target to add a circle; drag numbers to move them, or use Earlier/Later and Remove. Save returns to the app without starting. Start cycles 1 → 2 → 3 → 1, completing the chosen burst at each point. F11 can also add a point while stopped.");
-            AddCard(guideFlow, "Choose a point", "Click at the current pointer or save a fixed point with the displayed F11 shortcut while stopped. Points are relative to the target window. Recheck them after resizing or changing its layout.");
-            AddCard(guideFlow, "Build a routine", "Routines give each key or click an independent timer. Record & replay preserves order, including holds, chords and click positions. F8 starts or finishes recording. Continuous pointer and camera movement are not recorded.");
-            AddCard(guideFlow, "Keep a cooldown after focus pauses", "Enable Keep CD on a single-press timer row to keep its next allowed time when you return to the target. Its first press uses the initial delay. Explicit Stop/Start begins a new session. This is a timer, not a reading of the target app's cooldown display.");
-            AddCard(guideFlow, "Counted or continuous", "A mouse total counts individual clicks, including clicks in a burst. The last burst can be partial and its final hold releases normally. Keep Run indefinitely checked to repeat until stopped. F10 releases held inputs immediately.");
-            AddCard(guideFlow, "Focus and the system tray", "Switching away from the target pauses input. The selected app still needs focus while the macro is hidden in the tray. Stop before typing inside the target. Double-click the tray icon to restore the window.");
-            AddCard(guideFlow, "Check any input", "Check input can send a selected key or mouse button once or twice. Use the local input test pad to inspect received events. Counts mean Windows accepted the input; check what the receiving app did with it.");
-            AddCard(guideFlow, "Match Windows permissions", "If the target runs as administrator, close the macro and use Start Farm Macro as Administrator.cmd, reviewing Windows' prompt yourself, or run the target normally. Higher or unknown target privileges block starting.");
-            AddCard(guideFlow, "Your profiles and Android", "Profiles stores the mouse clicker, timer rows and recording together. Loading always stays stopped. Devices exports a timer draft for Android, where each tap point needs fresh mapping in the chosen app.");
-            AddCard(guideFlow, "Your current shortcuts", String.IsNullOrWhiteSpace(shortcutLegend) ? "F9 starts or stops the session. F10 stops. F8 records. F11 captures a click point. Check the main window for Ctrl+Alt alternatives if a key is reserved." : shortcutLegend);
+            AddCard(guideFlow, "01  /  Choose the app you want to control", "Use the sidebar to choose a workflow. In a smaller window, hover over a rail icon to see its page name. Select a Target window above the workspace, then focus it during the countdown. Switching away pauses input; stop before typing inside the target. It still needs focus when Flow Macro is hidden in the tray.");
+            AddCard(guideFlow, "02  /  Set up clicks, timers or a recording", "Mouse clicker handles one point or a numbered route. Routines give each key or click an independent timer. Record & replay preserves event order, holds, chords and click positions. F8 starts or finishes recording; continuous pointer or camera motion is not recorded.");
+            AddCard(guideFlow, "03  /  Place your numbered mouse points", "In Mouse clicker, choose Destination → Multiple points → Arrange points. Click empty space to add a circle, drag a number to move it, or change its order with Earlier/Later. Save returns to the app without starting. Playback cycles 1 → 2 → 3 → 1 and completes the chosen burst at each point. The displayed F11 shortcut can capture a fixed point or append a route point while stopped.");
+            AddCard(guideFlow, "04  /  Pick a stopping point", "For mouse clicking, choose an exact click limit, an active-time limit or Run until I stop it. Totals count individual clicks, including bursts. A final burst may be partial; its last hold releases normally. Session status and Start/Stop stay below the workspace. F10 stops and releases held inputs immediately.");
+            AddCard(guideFlow, "Keep timing and layouts predictable", "Points are relative to the target window, so recheck them after resizing or changing its layout. Keep CD preserves a single-press timer's next allowed time across focus pauses. Its first press uses the initial delay; explicit Stop/Start begins a new session. It does not read the target's cooldown display.");
+            AddCard(guideFlow, "Save your setup once", "Profiles keeps clicker settings, routine timers and the recording together. Browse starter presets adds a general example to your library for review. Importing or loading stays stopped. Devices exports a timer draft for Android; map its tap points afresh on the phone before running.");
+            AddCard(guideFlow, "Verify input delivery", "Input check sends a selected key or mouse button once or twice. The local test pad helps inspect received events. Counters mean Windows accepted the input; check what the receiving app did with it.");
+            AddCard(guideFlow, "When the target runs as administrator", "Close Flow Macro and use Start Farm Macro as Administrator.cmd, reviewing Windows' prompt yourself, or run the target normally. Higher or unknown target privileges block starting. Double-click the tray icon to restore the app.");
+            AddCard(guideFlow, "Your keyboard shortcuts", String.IsNullOrWhiteSpace(shortcutLegend) ? "F9 starts or stops the session. F10 stops. F8 records. F11 captures a point. Check the main window for Ctrl+Alt alternatives when a shortcut is reserved." : shortcutLegend);
             FlowLayoutPanel updatesFlow = Sections(updates);
+            AddCard(updatesFlow, "Version 2.0 · A redesigned workspace", "A clearer sidebar adapts to a compact rail when space is limited. The target selector and session controls stay in consistent positions. Refined cards, aligned settings, recording tools, profiles and input checks share one navy and mint design. Existing profiles, shortcuts and macro behavior remain compatible. Android stays on the 1.6 preview.");
             AddCard(updatesFlow, "Version 1.7 · Numbered mouse points", "Build an ordered route of up to 100 mouse points. Arrange draggable circles over the selected window, change their order, and save the layout in a profile. Click totals, session limits, focus pausing and emergency stop apply across the whole route.");
             AddCard(updatesFlow, "Version 1.6 · Your own routines", "Find a saved profile by name. Public starter examples are general-purpose; your imported routines stay in your own library. Android adds tap points and straight swipes from floating controls, with a separate point and duration for each gesture.");
-            AddCard(updatesFlow, "Version 1.5 · Presets within reach", "Open Profiles → Included presets to browse starter setups. Add one to your library, then choose Load selected. Folder shortcuts help you find saved profiles and portable files. Loading always stays stopped.");
+            AddCard(updatesFlow, "Version 1.5 · Presets within reach", "Open Profiles → Browse starter presets to browse starter setups. Add one to your library, then choose Load selected. Folder shortcuts help you find saved profiles and portable files. Loading always stays stopped.");
             AddCard(updatesFlow, "Version 1.4.1 · Cooldown timers", "Optional cooldown-preserving rows wait their full interval after the last accepted press, including across focus or modifier pauses. Each timer stays independent and uses the pointer position you choose.");
             AddCard(updatesFlow, "Version 1.4 · Flow Macro", "A general-purpose workspace with a dedicated mouse clicker, five clear pages, neutral starting settings and no automatic game selection. Existing FarmMacro.exe launchers and local profiles remain compatible.");
             AddCard(updatesFlow, "More control over clicks", "Left, right and middle buttons; single, double and custom bursts; fixed or current-pointer points; exact click totals; and a rate estimate that accounts for hold and release time.");
@@ -61,11 +66,14 @@ namespace FarmMacro
             AddCard(updatesFlow, "General input checks", "Choose any supported key or mouse button instead of a game-specific pair. Test once or twice, with a configurable countdown and hold. Permission checks and emergency stop remain in place.");
             AddCard(updatesFlow, "Profiles grow with the app", "Named setups now include mouse-clicker settings. Older profiles keep their existing timers and recordings and receive a default clicker. Android now starts with a general Tap 1 routine and numbered test points.");
             layout.Controls.Add(tabs, 0, 1);
-            FlowLayoutPanel footer = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.RightToLeft, Padding = new Padding(0, 8, 0, 0) };
-            Button close = new ModernButton { Text = "Close", Size = new Size(102, 32), DialogResult = DialogResult.Cancel };
+            TableLayoutPanel footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Padding = new Padding(0, 9, 0, 0), Margin = new Padding(0) };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 104));
+            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            footer.Controls.Add(new Label { Text = "Your profiles stay local. Loading stays stopped.", Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Margin = new Padding(0), TextAlign = ContentAlignment.MiddleLeft, AutoEllipsis = true }, 0, 0);
+            Button close = new ModernButton { Text = "Close guide", Dock = DockStyle.Fill, Margin = new Padding(0), DialogResult = DialogResult.Cancel };
             UiTheme.StyleButton(close, false);
             close.Click += delegate { Close(); };
-            footer.Controls.Add(close);
+            footer.Controls.Add(close, 1, 0);
             layout.Controls.Add(footer, 0, 2);
             CancelButton = close;
             Shown += delegate
@@ -101,25 +109,32 @@ namespace FarmMacro
         }
         static FlowLayoutPanel Sections(TabPage page)
         {
-            FlowLayoutPanel panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(4) };
+            FlowLayoutPanel panel = new FlowLayoutPanel { Dock = DockStyle.Fill, FlowDirection = FlowDirection.TopDown, WrapContents = false, AutoScroll = true, Padding = new Padding(2, 6, 2, 0), Margin = new Padding(0) };
             page.Controls.Add(panel);
             panel.Resize += delegate { foreach (Control control in panel.Controls) FitCard(control, panel.ClientSize.Width); };
             return panel;
         }
         static void AddCard(FlowLayoutPanel parent, string title, string body)
         {
-            CardPanel card = new CardPanel { Padding = new Padding(14, 10, 14, 12), Margin = new Padding(0, 0, 0, 10), Tag = body };
-            Label heading = new Label { Text = title, Dock = DockStyle.Top, Height = 24, Font = new Font(UiTheme.BodyFont, FontStyle.Bold), ForeColor = UiTheme.Text };
-            Label description = new Label { Text = body, Dock = DockStyle.Fill, ForeColor = UiTheme.Muted };
+            CardPanel card = new CardPanel { Padding = new Padding(16, 12, 16, 14), Margin = new Padding(0, 0, 0, 10), Tag = body };
+            Label heading = new Label { Text = title, Dock = DockStyle.Top, Height = 26, Font = new Font("Segoe UI", 10F, FontStyle.Bold), ForeColor = UiTheme.Text, UseMnemonic = false };
+            Label description = new Label { Text = body, Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, UseMnemonic = false };
             card.Controls.Add(description); card.Controls.Add(heading);
             parent.Controls.Add(card);
+            description.FontChanged += delegate { FitCard(card, parent.ClientSize.Width); };
+            heading.FontChanged += delegate { FitCard(card, parent.ClientSize.Width); };
             FitCard(card, parent.ClientSize.Width);
         }
         static void FitCard(Control card, int width)
         {
             card.Width = Math.Max(200, width - 28);
-            Size measured = TextRenderer.MeasureText(Convert.ToString(card.Tag), UiTheme.BodyFont, new Size(Math.Max(100, card.Width - 30), 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
-            card.Height = Math.Max(90, measured.Height + 50);
+            Label body = card.Controls[0] as Label;
+            Label heading = card.Controls[1] as Label;
+            if (body == null || heading == null) return;
+            int available = Math.Max(100, card.Width - card.Padding.Horizontal);
+            heading.Height = Math.Max(26, TextRenderer.MeasureText(heading.Text, heading.Font).Height + 6);
+            Size measured = TextRenderer.MeasureText(Convert.ToString(card.Tag), body.Font, new Size(available, 2000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            card.Height = Math.Max(100, measured.Height + heading.Height + card.Padding.Vertical + 4);
         }
     }
 }

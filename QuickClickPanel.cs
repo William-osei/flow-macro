@@ -40,16 +40,16 @@ namespace FarmMacro
         {
             this.pointHelp = pointHelp;
             Dock = DockStyle.Fill; BackColor = UiTheme.Background; ForeColor = UiTheme.Text;
-            Font = UiTheme.BodyFont; AutoScroll = true; AutoScrollMinSize = new Size(700, 270);
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, MinimumSize = new Size(700, 270), Padding = new Padding(10), ColumnCount = 2, RowCount = 2 };
-            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55)); layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
-            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
+            Font = UiTheme.BodyFont; AutoScroll = true; AutoScrollMinSize = new Size(760, 300);
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, MinimumSize = new Size(760, 300), Padding = new Padding(0), Margin = new Padding(0), ColumnCount = 2, RowCount = 2 };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 58)); layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 42));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 32));
             Controls.Add(layout);
-            CardPanel clickCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 10), Margin = new Padding(0, 0, 10, 5) };
-            CardPanel runCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 10, 14, 10), Margin = new Padding(0, 0, 0, 5) };
+            CardPanel clickCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 12), Margin = new Padding(0, 0, 14, 0) };
+            CardPanel runCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(18, 14, 18, 12), Margin = new Padding(0) };
             layout.Controls.Add(clickCard, 0, 0); layout.Controls.Add(runCard, 1, 0);
-            TableLayoutPanel clicks = CardLayout(clickCard, "CLICK BEHAVIOUR", 4);
-            TableLayoutPanel run = CardLayout(runCard, "SESSION", 4);
+            TableLayoutPanel clicks = CardLayout(clickCard, "Click setup", "Choose the button, rhythm and destination.", 4);
+            TableLayoutPanel run = CardLayout(runCard, "Run control", "Keep going, or stop at your chosen limit.", 4);
 
             ConfigureCombo(button, new[] { "Left button", "Right button", "Middle button" });
             ConfigureCombo(pattern, new[] { "Single click", "Double click", "Custom burst" });
@@ -60,45 +60,46 @@ namespace FarmMacro
             ConfigureNumber(delay, 1, 30, 3);
             ConfigureNumber(maxClicks, 0, QuickClickSettings.MaximumClicks, 0);
             ConfigureNumber(activeSeconds, 0, 86400, 0);
-            clicks.Controls.Add(Pair("Mouse button", button, "Click type", pattern), 0, 1);
-            clicks.Controls.Add(Pair("Interval · ms", interval, "Hold · ms", hold), 0, 2);
-            clicks.Controls.Add(Pair("Click position", position, "Custom repeats", burst), 0, 3);
+            clicks.Controls.Add(Pair("Mouse button", button, "Click style", pattern), 0, 1);
+            clicks.Controls.Add(Pair("Interval · ms", interval, "Press duration · ms", hold), 0, 2);
+            clicks.Controls.Add(Pair("Destination", position, "Clicks per burst", burst), 0, 3);
             pointHost.Dock = DockStyle.Fill; pointHost.Margin = new Padding(0);
             clicks.Controls.Add(pointHost, 0, 4);
-            TableLayoutPanel point = fixedPointRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 1, Padding = new Padding(0, 2, 0, 0), Margin = new Padding(0) };
-            point.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 18)); point.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            point.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 22)); point.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); point.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
-            point.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
-            point.Controls.Add(Caption("X"), 0, 0); point.Controls.Add(x, 1, 0); point.Controls.Add(Caption("Y"), 2, 0); point.Controls.Add(y, 3, 0);
+            TableLayoutPanel point = fixedPointRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 2, Padding = new Padding(0, 2, 0, 0), Margin = new Padding(0) };
+            point.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); point.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
+            point.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
+            point.RowStyles.Add(new RowStyle(SizeType.Absolute, 17)); point.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            point.Controls.Add(Caption("X · target px"), 0, 0); point.Controls.Add(x, 0, 1); point.Controls.Add(Caption("Y · target px"), 1, 0); point.Controls.Add(y, 1, 1);
             ConfigurePointField(x); ConfigurePointField(y);
-            pick.Text = "Pick point · F11"; pick.Dock = DockStyle.Fill; pick.Margin = new Padding(8, 0, 0, 0); UiTheme.StyleButton(pick, false);
+            x.Margin = new Padding(0, 0, 9, 1); y.Margin = new Padding(0, 0, 0, 1);
+            pick.Text = "Pick point · F11"; pick.Dock = DockStyle.Fill; pick.Margin = new Padding(8, 2, 0, 4); UiTheme.StyleButton(pick, false);
             pick.Click += delegate { if (this.pointHelp != null) this.pointHelp(); };
-            point.Controls.Add(pick, 4, 0); pointHost.Controls.Add(point);
+            point.Controls.Add(pick, 2, 0); point.SetRowSpan(pick, 2); pointHost.Controls.Add(point);
             routeRow = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 3, RowCount = 1, Padding = new Padding(0, 2, 0, 0), Margin = new Padding(0), Visible = false };
             routeRow.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             routeRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 142));
             routeRow.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
-            routeRow.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
+            routeRow.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             pointStrip.Dock = DockStyle.Fill; pointStrip.Margin = new Padding(0);
             pointStrip.Click += delegate { RequestPointEditor(); };
             routeRow.Controls.Add(pointStrip, 0, 0);
-            arrange.Text = "Arrange points"; arrange.Dock = DockStyle.Fill; arrange.Margin = new Padding(8, 0, 0, 0);
+            arrange.Text = "Arrange points"; arrange.Dock = DockStyle.Fill; arrange.Margin = new Padding(8, 2, 0, 4);
             UiTheme.StyleButton(arrange, false); arrange.Click += delegate { RequestPointEditor(); };
             arrange.AccessibleDescription = "Place, move, reorder or remove numbered points over the selected target window.";
             routeRow.Controls.Add(arrange, 1, 0);
-            routePick.Text = "+ F11"; routePick.Dock = DockStyle.Fill; routePick.Margin = new Padding(8, 0, 0, 0);
+            routePick.Text = "+ F11"; routePick.Dock = DockStyle.Fill; routePick.Margin = new Padding(8, 2, 0, 4);
             UiTheme.StyleButton(routePick, true); routePick.Click += delegate { if (this.pointHelp != null) this.pointHelp(); };
             routePick.AccessibleName = "Add a click point with F11";
             routeRow.Controls.Add(routePick, 2, 0); pointHost.Controls.Add(routeRow);
 
-            indefinite.Text = "Run indefinitely"; indefinite.AutoSize = true; indefinite.Checked = true; indefinite.Margin = new Padding(0, 3, 0, 0);
+            indefinite.Text = "Run until I stop it"; indefinite.AutoSize = true; indefinite.Checked = true; indefinite.Margin = new Padding(0, 8, 0, 0);
             run.Controls.Add(indefinite, 0, 1);
-            run.Controls.Add(Pair("Exact clicks · 0 = no limit", maxClicks, "Active sec · 0 = no limit", activeSeconds), 0, 2);
-            run.Controls.Add(Pair("Start delay · sec", delay, "", new Label { Text = "First limit wins.", Dock = DockStyle.Fill, ForeColor = UiTheme.Muted }), 0, 3);
-            run.Controls.Add(new Label { Text = "Pauses when the target loses focus.", Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Padding = new Padding(0, 5, 0, 0) }, 0, 4);
+            run.Controls.Add(Pair("Click limit · 0 = none", maxClicks, "Active sec · 0 = none", activeSeconds), 0, 2);
+            run.Controls.Add(Pair("Countdown · seconds", delay, "STOP RULE", new Label { Text = "First limit reached", Dock = DockStyle.Fill, ForeColor = UiTheme.Text, TextAlign = ContentAlignment.MiddleLeft }), 0, 3);
+            run.Controls.Add(new Label { Text = "Focus protection\r\nSending pauses when you switch apps.", Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Padding = new Padding(0, 5, 0, 0), AutoEllipsis = true }, 0, 4);
 
             summary.Dock = DockStyle.Fill; summary.ForeColor = UiTheme.Accent; summary.Font = new Font(UiTheme.BodyFont, FontStyle.Bold);
-            summary.TextAlign = ContentAlignment.MiddleLeft; summary.AutoEllipsis = true;
+            summary.TextAlign = ContentAlignment.MiddleLeft; summary.AutoEllipsis = true; summary.Margin = new Padding(4, 3, 0, 0);
             layout.Controls.Add(summary, 0, 1); layout.SetColumnSpan(summary, 2);
             foreach (NumericUpDown field in new[] { interval, hold, burst, delay, maxClicks, activeSeconds }) field.ValueChanged += delegate { UpdateState(); };
             button.SelectedIndexChanged += delegate { UpdateState(); };
@@ -115,19 +116,24 @@ namespace FarmMacro
             ApplySettings(new QuickClickSettings());
         }
 
-        static TableLayoutPanel CardLayout(CardPanel card, string heading, int rows)
+        static TableLayoutPanel CardLayout(CardPanel card, string heading, string description, int rows)
         {
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = rows + 1, Margin = new Padding(0) };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-            for (int row = 0; row < rows; row++) layout.RowStyles.Add(new RowStyle(row < rows - 1 ? SizeType.Absolute : SizeType.Percent, row < rows - 1 ? 48 : 100));
-            layout.Controls.Add(new Label { Text = heading, Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Font = UiTheme.ButtonFont, Margin = new Padding(0) }, 0, 0);
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = rows + 2, Margin = new Padding(0) };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 50));
+            for (int row = 0; row < rows; row++) layout.RowStyles.Add(new RowStyle(SizeType.Absolute, row < rows - 1 ? 48 : 46));
+            layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            Panel header = new Panel { Dock = DockStyle.Fill, Margin = new Padding(0) };
+            header.Controls.Add(new Label { Text = heading, Dock = DockStyle.Top, Height = 27, ForeColor = UiTheme.Text, Font = new Font("Segoe UI", 15F, FontStyle.Bold), Margin = new Padding(0) });
+            header.Controls.Add(new Label { Text = description, Dock = DockStyle.Bottom, Height = 22, ForeColor = UiTheme.Muted, Font = UiTheme.BodyFont, Margin = new Padding(0), AutoEllipsis = true });
+            layout.Controls.Add(header, 0, 0);
             card.Controls.Add(layout); return layout;
         }
         static Control Pair(string firstLabel, Control first, string secondLabel, Control second)
         {
             TableLayoutPanel row = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 2, Margin = new Padding(0) };
             row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50)); row.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50));
-            row.RowStyles.Add(new RowStyle(SizeType.Absolute, 17)); row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            row.RowStyles.Add(new RowStyle(SizeType.Absolute, 18)); row.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             row.Controls.Add(Caption(firstLabel), 0, 0); row.Controls.Add(Caption(secondLabel), 1, 0);
             first.Margin = new Padding(0, 0, 9, 1); second.Margin = new Padding(0, 0, 0, 1);
             first.Dock = DockStyle.Fill; second.Dock = DockStyle.Fill;

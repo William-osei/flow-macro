@@ -47,12 +47,13 @@ namespace FarmMacro
             appIcon = BrandAssets.LoadIcon(); Icon = appIcon;
             mark = BrandAssets.CreateMark(96);
             Text = BrandAssets.AppName + " - Input check";
-            Size = new Size(700, 560);
+            Size = new Size(720, 580);
             MinimumSize = new Size(620, 520);
             StartPosition = FormStartPosition.CenterParent;
             BackColor = UiTheme.Background;
             ForeColor = UiTheme.Text;
             Font = UiTheme.BodyFont;
+            UiTheme.StyleWindow(this);
             BuildLayout();
             timer.Interval = 15;
             timer.Tick += delegate { TickProbe(); };
@@ -89,34 +90,47 @@ namespace FarmMacro
 
         void BuildLayout()
         {
-            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(18), ColumnCount = 1, RowCount = 7 };
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 64));
+            TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 18, 20, 16), ColumnCount = 1, RowCount = 7, Margin = new Padding(0) };
+            layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 68));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 56));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96));
             layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 78));
-            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 72));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             Controls.Add(layout);
 
-            Panel header = new Panel { Dock = DockStyle.Fill };
-            header.Controls.Add(new PictureBox { Image = mark, SizeMode = PictureBoxSizeMode.Zoom, Location = new Point(0, 0), Size = new Size(44, 44) });
-            header.Controls.Add(new Label { Text = "Check an input", Location = new Point(56, 0), AutoSize = true, Font = new Font("Segoe UI", 19, FontStyle.Bold) });
-            header.Controls.Add(new Label { Text = "Check input before running a full routine.", Location = new Point(58, 36), AutoSize = true, ForeColor = UiTheme.Muted });
+            TableLayoutPanel header = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 3, Margin = new Padding(0) };
+            header.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 58)); header.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            header.RowStyles.Add(new RowStyle(SizeType.Absolute, 17)); header.RowStyles.Add(new RowStyle(SizeType.Absolute, 31)); header.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            PictureBox emblem = new PictureBox { Image = mark, SizeMode = PictureBoxSizeMode.Zoom, Dock = DockStyle.Top, Height = 44, Margin = new Padding(0, 8, 12, 0) };
+            header.Controls.Add(emblem, 0, 0); header.SetRowSpan(emblem, 3);
+            header.Controls.Add(new Label { Text = "VERIFY DELIVERY", Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = UiTheme.Muted, Font = UiTheme.ButtonFont }, 1, 0);
+            header.Controls.Add(new Label { Text = "Try one input", Dock = DockStyle.Fill, Margin = new Padding(0), Font = new Font("Segoe UI", 20F, FontStyle.Bold) }, 1, 1);
+            header.Controls.Add(new Label { Text = "A short test before a full routine.", Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = UiTheme.Muted }, 1, 2);
             layout.Controls.Add(header, 0, 0);
 
-            CardPanel targetCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 0, 0, 7) };
-            targetCard.Controls.Add(new Label { Text = this.target == null ? "No target selected. Close this window and choose a target first." :
-                "TARGET   " + this.target.Title + "  (" + this.target.ProcessName + ")", Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = UiTheme.Muted });
+            CardPanel targetCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 6, 12, 6), Margin = new Padding(0, 0, 0, 8) };
+            TableLayoutPanel targetDetails = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+            targetDetails.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); targetDetails.RowStyles.Add(new RowStyle(SizeType.Absolute, 14)); targetDetails.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            targetDetails.Controls.Add(new Label { Text = "SELECTED APPLICATION", Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = UiTheme.Muted, Font = new Font("Segoe UI", 8F, FontStyle.Bold) }, 0, 0);
+            targetDetails.Controls.Add(new Label { Text = this.target == null ? "No target selected. Choose one in the main workspace." :
+                this.target.Title + "  ·  " + this.target.ProcessName, Dock = DockStyle.Fill, Margin = new Padding(0), AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = UiTheme.Text }, 0, 1);
+            targetCard.Controls.Add(targetDetails);
             layout.Controls.Add(targetCard, 0, 1);
 
+            CardPanel optionsCard = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12, 8, 12, 8), Margin = new Padding(0, 0, 0, 8) };
+            TableLayoutPanel settingsLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
+            settingsLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); settingsLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 20)); settingsLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+            settingsLayout.Controls.Add(new Label { Text = "TEST SETTINGS", Dock = DockStyle.Fill, Margin = new Padding(0), ForeColor = UiTheme.Muted, Font = UiTheme.ButtonFont }, 0, 0);
             TableLayoutPanel options = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 4, RowCount = 2, Margin = new Padding(0) };
             options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 31));
             options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 35));
             options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 17));
             options.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 17));
-            options.RowStyles.Add(new RowStyle(SizeType.Absolute, 22));
-            options.RowStyles.Add(new RowStyle(SizeType.Absolute, 34));
+            options.RowStyles.Add(new RowStyle(SizeType.Absolute, 18));
+            options.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             options.Controls.Add(Caption("Input"), 0, 0);
             options.Controls.Add(Caption("Keyboard mode"), 1, 0);
             options.Controls.Add(Caption("Hold · ms"), 2, 0);
@@ -143,16 +157,16 @@ namespace FarmMacro
             hold.AccessibleName = "Input hold in milliseconds";
             delay.AccessibleName = "Test start delay in seconds";
             options.Controls.Add(hold, 2, 1); options.Controls.Add(delay, 3, 1);
-            layout.Controls.Add(options, 0, 2);
+            settingsLayout.Controls.Add(options, 0, 1); optionsCard.Controls.Add(settingsLayout); layout.Controls.Add(optionsCard, 0, 2);
 
             Label instructions = new Label { Dock = DockStyle.Fill, ForeColor = UiTheme.Muted, Padding = new Padding(1, 6, 1, 5),
-                Text = "Choose an input, then test it once or twice. Focus the selected window during the countdown. For clicks, place the pointer inside that window and away from its controls. Check the result in the target; an accepted input does not guarantee the target acted on it. Use the test pad for a local check." };
+                Text = "Choose an input and test it once or twice. Return to the selected app during the countdown. For clicks, keep the pointer inside it. Counts report Windows acceptance; verify the result in the target." };
             layout.Controls.Add(instructions, 0, 3);
 
-            CardPanel result = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(12), Margin = new Padding(0, 0, 0, 8) };
+            CardPanel result = new CardPanel { Dock = DockStyle.Fill, Padding = new Padding(14, 9, 14, 9), Margin = new Padding(0, 0, 0, 8) };
             TableLayoutPanel resultLayout = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 1, RowCount = 2, Margin = new Padding(0) };
             resultLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50)); resultLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 50));
-            status.Text = "Ready - no test is running";
+            status.Text = "Ready when you are";
             status.Dock = DockStyle.Fill; status.AutoEllipsis = true;
             status.Font = new Font(UiTheme.BodyFont, FontStyle.Bold);
             accepted.Text = "No input tested yet. Check the result in the selected window.";
@@ -163,14 +177,16 @@ namespace FarmMacro
             FlowLayoutPanel tests = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
             ConfigureButton(testOnce, "Test once", true, 132);
             ConfigureButton(testTwice, "Test twice", false, 132);
-            Button stop = new ModernButton(); ConfigureButton(stop, "Stop test · F10", false, 142);
+            Button stop = new ModernButton { Danger = true }; ConfigureButton(stop, "Stop test · F10", false, 142);
             testOnce.Click += delegate { StartProbe(1); };
             testTwice.Click += delegate { StartProbe(2); };
             stop.Click += delegate { StopTest(); };
             tests.Controls.Add(testOnce); tests.Controls.Add(testTwice); tests.Controls.Add(stop);
             layout.Controls.Add(tests, 0, 5);
 
-            FlowLayoutPanel footer = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false, Margin = new Padding(0) };
+            TableLayoutPanel footer = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
+            footer.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100)); footer.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 92));
+            footer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             ConfigureButton(testPad, "Open input test pad", false, 180);
             testPad.Click += delegate
             {
@@ -180,10 +196,12 @@ namespace FarmMacro
                 try { if (openTestPad != null) openTestPad(); }
                 catch (Exception error) { MessageBox.Show(owner, "Could not open the input test pad: " + error.Message, BrandAssets.AppName, MessageBoxButtons.OK, MessageBoxIcon.Information); }
             };
-            Button close = new ModernButton(); ConfigureButton(close, "Close", false, 90);
+            Button close = new ModernButton { Subtle = true }; ConfigureButton(close, "Close", false, 90);
+            close.Dock = DockStyle.Fill; close.Margin = new Padding(0, 1, 0, 0); close.DialogResult = DialogResult.Cancel;
             close.Click += delegate { Close(); };
-            footer.Controls.Add(testPad); footer.Controls.Add(close);
+            footer.Controls.Add(testPad, 0, 0); footer.Controls.Add(close, 1, 0);
             layout.Controls.Add(footer, 0, 6);
+            CancelButton = close;
             SetEditing(true);
         }
 

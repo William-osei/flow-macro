@@ -1,12 +1,12 @@
 # Flow Macro
 
-A general-purpose Windows mouse clicker, keyboard timer and macro recorder, with an Android tap-runner preview. Build repeatable tasks in a navy and mint workspace with separate pages for clicking, routines, recordings, profiles and device transfers.
+A general-purpose Windows mouse clicker, keyboard timer and macro recorder, with an Android tap-runner preview. The redesigned desktop workspace brings together numbered click points, routines, recordings, saved profiles and device transfers in a cleaner navy and mint interface.
 
 [Download the latest release](https://github.com/William-osei/flow-macro/releases/latest) · [Android guide](android/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
 
 ![Flow Macro mouse clicker workspace](docs/images/flow-macro.png)
 
-The current Windows release is **1.7.0**. Android **1.6.0** remains a test build. Existing `FarmMacro.exe` launchers, local settings and earlier profiles stay compatible with the current app.
+The current Windows release is **2.0.0**. Android **1.6.0** remains the same test build. Existing `FarmMacro.exe` launchers, local settings and workspace profiles remain compatible.
 
 - Left, right and middle clicking, numbered point routes, bursts, exact click totals and infinite sessions.
 - Independent keyboard and mouse timers, including cooldown timing across focus pauses.
@@ -24,6 +24,8 @@ The current Windows release is **1.7.0**. Android **1.6.0** remains a test build
 
 A new session does not automatically choose a game or another app. Launching, importing and loading profiles always leaves playback stopped.
 
+The sidebar shows page names and descriptions in a wider window, then becomes a compact icon rail when space is limited. Hover over an icon to see its page name. The **Target window** selector stays above the workspace; session status, counts and the main Start/Stop controls stay below it. Choose Mouse clicker, Routines or Record & replay before starting a task.
+
 | Page | Use it for |
 | --- | --- |
 | Mouse clicker | One mouse task or an ordered route of numbered click points |
@@ -38,7 +40,7 @@ Choose left, right or middle click; set the interval and press duration; then ch
 
 Use the current pointer position or a fixed point inside the target. **F11** captures a point while stopped; use the exact shortcut shown if Windows reserves that key. Coordinates are relative to the target's client area. Recheck points after resizing or changing its layout.
 
-Choose **Click position → Multiple points → Arrange points** to place numbered circles over the selected app. Click empty space to add **1, 2, 3…**, drag a circle to move it, and use Earlier/Later or Remove to change the route. The floating **+** adds another point. Save returns to Flow Macro without starting; Cancel keeps the previous layout. You can also hover over a visible target point and press F11 to append it while stopped.
+Choose **Destination → Multiple points → Arrange points** to place numbered circles over the selected app. Click empty space to add **1, 2, 3…**, drag a circle to move it, and use Earlier/Later or Remove to change the route. The floating **+** adds another point. Save returns to Flow Macro without starting; Cancel keeps the previous layout. You can also hover over a visible target point and press F11 to append it while stopped.
 
 Start cycles **1 → 2 → 3 → 1**, completing the selected single/double/custom burst at each point. The interval applies between point visits, subject to completing the burst and releases. The click cap counts all individual clicks across the route. A focus pause releases held buttons and resumes the remaining route without catching up missed time. A new Start begins at point 1. Up to 100 points are supported.
 
@@ -46,7 +48,7 @@ Editing circles close before playback so they cannot intercept clicks. Target mo
 
 ![Multiple numbered mouse points](docs/images/mouse-points.png)
 
-Use an exact **total click limit**, an active-time limit, or **Run indefinitely**. The total counts individual clicks, including clicks in a burst; the final burst can be partial. Counted completion lets the last held button release normally. Stop/F10 releases held inputs immediately.
+Use an exact **click limit**, an active-time limit, or **Run until I stop it**. The total counts individual clicks, including clicks in a burst; the final burst can be partial. Counted completion lets the last held button release normally. Stop/F10 releases held inputs immediately.
 
 Focus the target during the countdown. **F9** starts or stops the session; **F10** is the emergency stop. A new Start resets session timing. The app shows Ctrl+Alt alternatives when another program reserves a shortcut.
 
@@ -72,7 +74,7 @@ Keep each input down balanced by an up event. Choose infinite replay, a loop cou
 
 Profiles with numbered mouse points use workspace format version 2, so older Windows builds reject them safely. The current app reads versions 1 and 2. Point order and inactive saved layouts are preserved through save, import and export. Timer and recorder subformats retain their version 1 identifiers.
 
-Use **Profiles → Included presets** to browse the general examples shipped beside the app. Choose a preset and **Add to library**, then select it in the saved list and choose **Load selected**. Pick **Mouse clicker**, **Routines** or **Record & replay** before starting. **Find** filters saved names; Escape clears the filter. Searching never loads or starts a routine.
+Use **Profiles → Browse starter presets** to browse the general examples shipped beside the app. Choose a preset and **Add to library**, then select it in the saved list and choose **Load selected**. Pick **Mouse clicker**, **Routines** or **Record & replay** before starting. **Find** filters saved names; Escape clears the filter. Searching never loads or starts a routine.
 
 The preset browser's **Open folder** button opens the portable `presets` folder. The saved-library **Open folder** link opens this Windows user's saved profile directory. Bundled files do not appear in the saved library until you add or import them.
 
