@@ -9,6 +9,8 @@ tests/*.log
 /dist/
 /android/dist/
 /personal-presets/
+/training-tasks/
+*.flowtask.json
 *.idsig
 
 # Local signing keys, credentials and editor state.

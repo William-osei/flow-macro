@@ -28,6 +28,7 @@ namespace FarmMacro
         string status = "Save a name to keep your clicker, timers and recording together.";
 
         public string Status { get { return status; } }
+        public event EventHandler TrainingTasksRequested;
 
         public ProfilePanel(Func<MacroWorkspaceProfile> capture, Action<MacroWorkspaceProfile> apply, Func<bool> busy)
             : this(capture, apply, busy, new ProfileLibrary(), Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "presets")) { }
@@ -68,13 +69,14 @@ namespace FarmMacro
             TableLayoutPanel libraryLayout = new TableLayoutPanel();
             libraryLayout.Dock = DockStyle.Fill;
             libraryLayout.ColumnCount = 1;
-            libraryLayout.RowCount = 5;
+            libraryLayout.RowCount = 6;
             libraryLayout.Margin = new Padding(0);
             libraryLayout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 30));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 36));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
+            libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 42));
             libraryLayout.RowStyles.Add(new RowStyle(SizeType.Absolute, 28));
             libraryCard.Controls.Add(libraryLayout);
             countLabel.Text = "SAVED PROFILES";
@@ -129,10 +131,19 @@ namespace FarmMacro
             presets.Click += delegate { BrowsePresets(); };
             libraryLayout.Controls.Add(presets, 0, 3);
 
+            Button taughtTasks = new ModernButton { Text = "Browse taught tasks", Dock = DockStyle.Fill, Margin = new Padding(0, 2, 0, 2) };
+            UiTheme.StyleButton(taughtTasks, false);
+            taughtTasks.AccessibleDescription = "Save, load and transfer Teach & run tasks, including their local screen checkpoints.";
+            taughtTasks.Click += delegate {
+                if (busy()) { status = "Stop the current session before opening taught tasks."; statusLabel.Text = status; return; }
+                if (TrainingTasksRequested != null) TrainingTasksRequested(this, EventArgs.Empty);
+            };
+            libraryLayout.Controls.Add(taughtTasks, 0, 4);
+
             TableLayoutPanel libraryLinks = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1, Margin = new Padding(0) };
             libraryLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
             libraryLinks.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
-            libraryLayout.Controls.Add(libraryLinks, 0, 4);
+            libraryLayout.Controls.Add(libraryLinks, 0, 5);
             LinkLabel refresh = new LinkLabel();
             refresh.Text = "Refresh";
             refresh.Dock = DockStyle.Fill;

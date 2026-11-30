@@ -8,9 +8,9 @@ namespace FarmMacro
     /// <summary>Keyboard-accessible workspace navigation, with an optional icon rail.</summary>
     public sealed class WorkspaceNavigation : UserControl
     {
-        static readonly string[] titles = { "Mouse clicker", "Routines", "Record & replay", "Profiles", "Devices" };
-        static readonly string[] descriptions = { "Clicks & points", "Keys & click timers", "Ordered sequences", "Your saved setups", "Android transfers" };
-        readonly NavigationButton[] items = new NavigationButton[5];
+        static readonly string[] titles = { "Mouse clicker", "Routines", "Record & replay", "Profiles", "Devices", "Teach & run" };
+        static readonly string[] descriptions = { "Clicks & points", "Keys & click timers", "Ordered sequences", "Your saved setups", "Android transfers", "Screen checkpoints" };
+        readonly NavigationButton[] items = new NavigationButton[6];
         readonly ToolTip tips = new ToolTip();
         int selectedIndex;
         bool compact;
@@ -65,6 +65,8 @@ namespace FarmMacro
             float scale = Math.Max(1F, Font.Size / UiTheme.BodyFont.Size);
             int inset = (int)Math.Round((compact ? 7 : 8) * scale);
             int top = (int)Math.Round(6 * scale);
+            Padding navigationPadding = new Padding(inset, top, inset, top);
+            if (Padding != navigationPadding) Padding = navigationPadding;
             int height = (int)Math.Round((compact ? 52 : 64) * scale);
             int gap = (int)Math.Round(5 * scale);
             int width = Math.Max(0, ClientSize.Width - inset * 2 - (VerticalScroll.Visible ? SystemInformation.VerticalScrollBarWidth : 0));
@@ -99,6 +101,7 @@ namespace FarmMacro
         }
         public void AssertLayout()
         {
+            if (HorizontalScroll.Visible) throw new InvalidOperationException("The navigation should not need horizontal scrolling.");
             foreach (NavigationButton item in items)
             {
                 if (item.Width < 42 || item.Height < 42 || item.Left < 0 || item.Right > ClientSize.Width)
@@ -232,10 +235,18 @@ namespace FarmMacro
                     graphics.DrawPolygon(pen, new[] { new PointF(3, 6), new PointF(10, 6), new PointF(12, 9), new PointF(21, 9), new PointF(21, 20), new PointF(3, 20) });
                     graphics.DrawLine(pen, 7, 14, 16, 14);
                 }
-                else
+                else if (index == 4)
                 {
                     using (GraphicsPath phone = UiTheme.RoundRect(new Rectangle(7, 2, 11, 20), 3)) graphics.DrawPath(pen, phone);
                     graphics.DrawLine(pen, 11, 18, 14, 18); graphics.DrawLine(pen, 11, 5, 14, 5);
+                }
+                else
+                {
+                    graphics.DrawLine(pen, 3, 8, 3, 3); graphics.DrawLine(pen, 3, 3, 8, 3);
+                    graphics.DrawLine(pen, 16, 3, 21, 3); graphics.DrawLine(pen, 21, 3, 21, 8);
+                    graphics.DrawLine(pen, 3, 16, 3, 21); graphics.DrawLine(pen, 3, 21, 8, 21);
+                    graphics.DrawLine(pen, 16, 21, 21, 21); graphics.DrawLine(pen, 21, 21, 21, 16);
+                    graphics.DrawPolygon(pen, new[] { new PointF(9, 7), new PointF(17, 12), new PointF(9, 17) });
                 }
             }
             graphics.Restore(state);

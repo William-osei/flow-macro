@@ -42,8 +42,9 @@ static class WorkspaceTests
                     Check(!engine.IsArmed && !sequence.IsBusy && !(target.SelectedItem is TargetWindow), "opening selected a target or armed input");
                 });
                 Run("Sidebar selection and native page selection remain synchronized in both directions", delegate {
-                    for (int index = 0; index < 5; index++) { nav.SelectedIndex = index; Check(modes.SelectedIndex == index && !String.IsNullOrWhiteSpace(((Label)Field(form, "pageTitle")).Text), "sidebar failed to select a page"); }
-                    for (int index = 4; index >= 0; index--) { modes.SelectedIndex = index; Check(nav.SelectedIndex == index, "native page did not update sidebar"); }
+                    Check(modes.TabPages.Count == 6, "a workspace page is missing");
+                    for (int index = 0; index < modes.TabPages.Count; index++) { nav.SelectedIndex = index; Check(modes.SelectedIndex == index && !String.IsNullOrWhiteSpace(((Label)Field(form, "pageTitle")).Text), "sidebar failed to select a page"); }
+                    for (int index = modes.TabPages.Count - 1; index >= 0; index--) { modes.SelectedIndex = index; Check(nav.SelectedIndex == index, "native page did not update sidebar"); }
                     Check(!engine.IsArmed && !sequence.IsBusy, "navigation armed a macro");
                 });
                 Run("Changing workspace pages preserves ordered mouse settings and routine rows", delegate {

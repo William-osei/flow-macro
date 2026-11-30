@@ -1,38 +1,40 @@
 # Flow Macro
 
-A general-purpose Windows mouse clicker, keyboard timer and macro recorder, with an Android tap-runner preview. The redesigned desktop workspace brings together numbered click points, routines, recordings, saved profiles and device transfers in a cleaner navy and mint interface.
+A general-purpose Windows mouse clicker, keyboard timer and macro recorder, with an Android tap-runner preview. The desktop workspace brings together numbered click points, routines, recordings, saved profiles and device transfers. The experimental Teach & run preview adds local screen checkpoints to explicitly taught tasks.
 
-[Download the latest release](https://github.com/William-osei/flow-macro/releases/latest) · [Android guide](android/README.md) · [Changelog](CHANGELOG.md) · [Contributing](CONTRIBUTING.md)
+[Download latest stable](https://github.com/William-osei/flow-macro/releases/latest) · [Try Teach & run preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.0-preview.1) · [Training guide](docs/TRAINING_GUIDE.md) · [Android guide](android/README.md) · [Changelog](CHANGELOG.md)
 
 ![Flow Macro mouse clicker workspace](docs/images/flow-macro.png)
 
-The current Windows release is **2.0.0**. Android **1.6.0** remains the same test build. Existing `FarmMacro.exe` launchers, local settings and workspace profiles remain compatible.
+The latest stable Windows release is **2.0.0**. **2.1.0 is an experimental Windows preview** for Teach & run. Android **1.6.0** remains unchanged. Existing `FarmMacro.exe` launchers, local settings and workspace profiles remain compatible.
 
 - Left, right and middle clicking, numbered point routes, bursts, exact click totals and infinite sessions.
 - Independent keyboard and mouse timers, including cooldown timing across focus pauses.
 - Ordered recordings with key holds, chords and click positions.
 - Searchable named profiles, portable JSON import/export and a browser for general starter presets.
+- Preview: teach start/result image regions, record a step, check its screen and practice it before running a complete taught task once.
 - Android floating controls for adding tap points, straight swipes and removing the last action.
 - Focus pausing, an emergency stop, tray controls and a local input test pad.
 
 ## Start
 
-1. Download the Windows ZIP from [Releases](https://github.com/William-osei/flow-macro/releases/latest) and extract the whole archive, including its `presets` folder.
+1. Download the Windows ZIP from [stable Releases](https://github.com/William-osei/flow-macro/releases/latest), or choose the [2.1 preview](https://github.com/William-osei/flow-macro/releases/tag/v2.1.0-preview.1) for Teach & run. Extract the whole archive, including its `presets` folder.
 2. Open **FarmMacro.exe** or **Start Farm Macro.cmd**.
 3. Choose the application window you want to control and configure a mode below.
 4. Start the task, then focus that window during the countdown. Use **F10** to stop.
 
 A new session does not automatically choose a game or another app. Launching, importing and loading profiles always leaves playback stopped.
 
-The sidebar shows page names and descriptions in a wider window, then becomes a compact icon rail when space is limited. Hover over an icon to see its page name. The **Target window** selector stays above the workspace; session status, counts and the main Start/Stop controls stay below it. Choose Mouse clicker, Routines or Record & replay before starting a task.
+The sidebar shows page names and descriptions in a wider window, then becomes a compact icon rail when space is limited. Hover over an icon to see its page name. The **Target window** selector stays above the workspace; session status, counts and the main Start/Stop controls stay below it. Choose an input workflow before starting a task.
 
 | Page | Use it for |
 | --- | --- |
 | Mouse clicker | One mouse task or an ordered route of numbered click points |
 | Routines | Several keys or click points with independent timers |
 | Record & replay | An ordered sequence of keyboard holds and mouse clicks |
-| Profiles | Named setups for all three modes and portable JSON files |
+| Profiles | Named workspace setups, portable JSON and a separate taught-task library |
 | Devices | Timer drafts for the Android tap runner |
+| Teach & run (preview) | Screen-checked recorded steps, local practice and one-pass taught tasks |
 
 ## Mouse clicker
 
@@ -84,13 +86,27 @@ Portable JSON imports receive a new name if needed and stay in the library for r
 
 Settings stay under `%LOCALAPPDATA%\FarmMacro`. The Windows app needs no account or network connection.
 
+## Teach & run preview
+
+![Teach and run with the local practice lesson](docs/images/teach-and-run.png)
+
+Teach **start screen → recorded actions → result screen** for a small, repeatable task. Capture a stable start region, record its actions with **F8**, then capture a distinct result region. The selected app must be visible and stay at its taught size. The app needs two consecutive start matches before sending input and two result matches before advancing.
+
+Begin with **Teach & run → Practice pad**. It opens a local Ready → Claim → Claimed exercise and loads a general lesson while stopped. Select **Flow Macro Practice Pad** as your target, use **Reset practice**, start **Practice step**, then focus it during the countdown. Opening the pad does not select a target or start playback.
+
+**Check screen** compares the selected step's taught regions without sending actions. **Practice step** tries only the selected step; the main **Run taught task / F9** control runs all taught steps once. A focus change during recorded actions stops the attempt for review and releases held inputs. Loading remains stopped.
+
+Use **Profiles → Browse taught tasks** to save/load teaching drafts or import/export their separate JSON files. Regular workspace profiles keep the existing clicker/timer/recording format; they do not include taught tasks. Taught-task files live under `%LOCALAPPDATA%\FarmMacro\training` and include the selected image crops. Review them before sharing.
+
+This preview uses local image matching, with no OCR, general quest understanding or automatic reward optimizer. Native Neverland gameplay, Part-Time claims, other dailies, free shop claims and fishing have not been verified. Start with one Part-Time claim after practicing the pad; a reward claimed during teaching may need its next reset for replay testing. See the [training guide](docs/TRAINING_GUIDE.md) for the full workflow and what we need for a live session.
+
 ## Input checks and focus
 
 **Check input** tests any supported key or mouse button once or twice with a configurable hold and countdown. Select the local input test pad for a contained delivery check. Counters show inputs accepted by Windows; check the receiving app to see what it did.
 
-Input pauses automatically when the selected window loses focus. This focus pause differs from stopping a session with F9 or F10. Switching desktops or hiding the macro in the tray does not enable background input. Stop before an in-app text field, chat or menu: foreground protection cannot distinguish them from the rest of the same app.
+Mouse, routine and replay input pauses when the selected window loses focus. Teach & run waits for focus during screen checks; losing focus during its recorded actions stops the attempt for review. Switching desktops or hiding the macro in the tray does not enable background input. Stop before an in-app text field, chat or menu: foreground protection cannot distinguish them from the rest of the same app.
 
-Flow Macro repeats the inputs and timings you configure; it does not read cooldowns or adapt to changing controls. Acceptance depends on the target app.
+Flow Macro repeats the inputs and timings you configure. Teach & run adds image checks for known, taught screens. The app does not read a game's cooldowns, understand quests or infer new controls. Capture and input acceptance depend on the target app.
 
 F10 remains available when hidden. Double-click the tray icon to restore the window. A second launch restores the existing copy rather than creating another macro engine.
 
@@ -117,7 +133,7 @@ The app is free in this development release, with no billing, ads or paid unlock
 ```powershell
 .\build.ps1
 .\test.ps1
-$preview = Start-Process .\FarmMacro.exe -ArgumentList '--preview', 'build/previews' -Wait -PassThru
+$preview = Start-Process .\FarmMacro.exe -ArgumentList '--preview', 'build/previews' -WindowStyle Hidden -Wait -PassThru
 if ($preview.ExitCode -ne 0) { throw 'Preview checks failed.' }
 ```
 
@@ -125,6 +141,6 @@ The Windows app builds with the .NET Framework compiler included on Windows, wit
 
 For a full Android APK, run `./scripts/PrepareAndroidTools.ps1`, then `./scripts/BuildAndroid.ps1` on Windows. This downloads project-local Android SDK/OpenJDK tools and creates a local development signing key. See the [Android build guide](android/README.md#build-on-windows). After building both platforms, `./scripts/PackageWindows.ps1` creates the Windows ZIP and checksum in `dist`.
 
-Git contains source, icons, documentation and general starter presets. The release script uses `presets/catalog.txt` to select its public examples. `personal-presets/` is ignored and never packaged. Generated executables, APKs, ZIPs, SDK caches and signing keys stay out of the repository; downloadable binaries live in GitHub Releases. CI checks Windows tests and interface previews, plus Android's gesture/profile/scheduler tests.
+Git contains source, icons, documentation and general starter presets. The release script uses `presets/catalog.txt` to select its public examples. `personal-presets/` is ignored and never packaged. Personal taught tasks and image crops stay local; the public Practice pad lesson is general-purpose. Generated executables, APKs, ZIPs, SDK caches and signing keys stay out of the repository; downloadable binaries live in GitHub Releases. The CI workflow defines Windows tests and interface previews plus Android's gesture/profile/scheduler tests; see [Actions](https://github.com/William-osei/flow-macro/actions) for hosted run results.
 
 Icon source: `assets/farm-macro.svg`; regenerate its nine sizes with `scripts/BuildBrand.ps1`. Development and verification details are in [CONTRIBUTING.md](CONTRIBUTING.md).

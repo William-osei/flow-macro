@@ -8,6 +8,7 @@ if (-not (Test-Path -LiteralPath $compilerPath)) {
 if (-not (Test-Path -LiteralPath $compilerPath)) { throw 'The Windows .NET Framework C# compiler is required.' }
 $sourcePaths = @('Program.cs', 'AppInstance.cs', 'AssemblyInfo.cs', 'BrandAssets.cs', 'HelpForm.cs', 'InputPreferences.cs', 'InputDiagnosticsForm.cs', 'InputPermissions.cs', 'MacroEngine.cs', 'QuickClickSettings.cs', 'QuickClickPanel.cs', 'PointRouteModel.cs', 'PointRouteEditor.cs', 'NativeInput.cs', 'MacroRecorder.cs', 'SequenceEngine.cs', 'SequencePanel.cs', 'UiTheme.cs', 'WorkspaceNavigation.cs', 'ProfileLibrary.cs', 'ProfilePanel.cs', 'ProfileTransfer.cs', 'BundledPresetCatalog.cs', 'WindowsDevicesPanel.cs', 'MobileProfileExport.cs') | ForEach-Object { Join-Path $taskRoot $_ }
 $iconPath = Join-Path $taskRoot 'assets/farm-macro.ico'
+$sourcePaths += @('TrainingModel.cs','TrainingStore.cs','TrainingEngine.cs','NativeTrainingFrames.cs','CheckpointPickerForm.cs','TrainingPanel.cs','TrainingLibraryForm.cs','TrainingPracticePad.cs') | ForEach-Object { Join-Path $taskRoot $_ }
 if (-not (Test-Path -LiteralPath $iconPath)) { & (Join-Path $taskRoot 'scripts/BuildBrand.ps1') }
 if ([String]::IsNullOrWhiteSpace($OutputPath)) { $OutputPath = Join-Path $taskRoot 'FarmMacro.exe' }
 $outputPath = [IO.Path]::GetFullPath($OutputPath)

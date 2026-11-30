@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 preview — 2026-11-30
+
+- Added experimental Windows Teach & run: capture a start region, record a step with F8 and capture a distinct result region using local image matching.
+- Required two consecutive checkpoint matches before actions and before advancing; identical or simultaneously matching start/result checkpoints need correction.
+- Added screen checks that send no input, selected-step practice, one-pass task playback, visible activity and bounded waits. A focus change during actions stops for review and releases held inputs.
+- Added a repeatable local Practice pad with a general Ready → Claim → Claimed lesson. Opening it loads a stopped lesson without selecting a target or starting playback.
+- Added a separate taught-task library through Profiles, with draft saving and portable JSON containing the selected image crops. Existing workspace profile formats remain unchanged.
+- Added model, image, persistence, engine and interface checks. Teaching supports up to 20 steps, 2,000 events and 10 minutes per step; the editor finishes recordings near 1,900 events or 9 minutes 55 seconds.
+- Documented screen-capture privacy, the first Part-Time reward-claim workflow and live-session requirements. Neverland gameplay and quest completion remain unverified; OCR, general quest understanding and automatic optimization are future work.
+- Published as an experimental preview; 2.0.0 remains the stable download. Android remains the unchanged 1.6.0 preview.
+
 ## 2.0.0 — 2026-11-30
 
 - Redesigned the Windows workspace with an adaptive sidebar, a compact navigation rail for smaller windows, and clearer page headings.

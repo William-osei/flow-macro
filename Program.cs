@@ -17,6 +17,7 @@ namespace FarmMacro
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             if (args.Length > 0 && args[0] == "--test-pad") Application.Run(new InputTestPad());
+            else if (args.Length > 0 && args[0] == "--training-pad") Application.Run(new TrainingPracticePad());
             else if (args.Length > 1 && args[0] == "--preview")
             {
                 try { using (MainForm preview = new MainForm(true)) preview.RenderPreviews(args[1]); }
@@ -59,7 +60,7 @@ namespace FarmMacro
         [DllImport("user32.dll", SetLastError = true)] static extern bool RegisterHotKey(IntPtr hWnd, int id, uint modifiers, uint key);
         [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr hWnd, int id);
         const int ToggleHotkey = 1, StopHotkey = 2, PointHotkey = 3, RecordHotkey = 4;
-        const int ClickerMode = 0, RoutineMode = 1, ReplayMode = 2, ProfilesMode = 3, DevicesMode = 4;
+        const int ClickerMode = 0, RoutineMode = 1, ReplayMode = 2, ProfilesMode = 3, DevicesMode = 4, TrainingMode = 5;
         readonly Color background = UiTheme.Background;
         readonly Color surface = UiTheme.Surface;
         readonly Color textColor = UiTheme.Text;
@@ -71,6 +72,7 @@ namespace FarmMacro
         readonly DataGridView grid = new DataGridView();
         readonly ModernTabControl modes = new ModernTabControl { AutoFitTabs = true };
         readonly TableLayoutPanel workspaceShell = new TableLayoutPanel();
+        TableLayoutPanel workArea;
         readonly WorkspaceNavigation navigation = new WorkspaceNavigation();
         readonly PictureBox sidebarMark = new PictureBox();
         readonly Label sidebarName = new Label();
@@ -85,6 +87,10 @@ namespace FarmMacro
         SequencePanel sequencePanel;
         ProfilePanel profilePanel;
         WindowsDevicesPanel devicesPanel;
+        TrainingPanel trainingPanel;
+        TrainingLibraryForm trainingLibrary;
+        bool IsTrainingBusy { get { return trainingPanel != null && trainingPanel.IsBusy; } }
+        bool IsTrainingLibraryOpen { get { return trainingLibrary != null && !trainingLibrary.IsDisposed; } }
         InputDiagnosticsForm inputDiagnostics;
         PointRouteEditor pointEditor;
         bool IsArrangingPoints { get { return pointEditor != null && !pointEditor.IsDisposed; } }
@@ -147,7 +153,7 @@ namespace FarmMacro
             timer.Interval = 15;
             timer.Tick += delegate { TickEngine(); };
             if (!previewMode) timer.Start();
-            FormClosing += delegate { closing = true; timer.Stop(); if (IsArrangingPoints) pointEditor.CancelEditing(); if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) inputDiagnostics.StopTest(); engine.Stop(); sequencePanel.Stop(); };
+            FormClosing += delegate { closing = true; timer.Stop(); if (IsArrangingPoints) pointEditor.CancelEditing(); if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) inputDiagnostics.StopTest(); engine.Stop(); sequencePanel.Stop(); trainingPanel.Stop(); };
             Disposed += delegate
             {
                 tray.Visible = false; tray.Dispose(); tips.Dispose();
@@ -218,6 +224,7 @@ namespace FarmMacro
             sidebar.Controls.Add(sidebarVersion, 0, 2);
 
             TableLayoutPanel layout = new TableLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 12, 20, 12), ColumnCount = 1, RowCount = 5, Margin = Padding.Empty };
+            workArea = layout;
             layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 48));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 70));
@@ -272,23 +279,30 @@ namespace FarmMacro
             TabPage recorded = new TabPage("Record & replay") { BackColor = background, Padding = Padding.Empty };
             TabPage library = new TabPage("Profiles") { BackColor = background, Padding = Padding.Empty };
             TabPage devices = new TabPage("Devices") { BackColor = background, Padding = Padding.Empty };
+            TabPage training = new TabPage("Teach & run") { BackColor = background, Padding = Padding.Empty };
             repeated.Controls.Add(BuildRoutinePage());
             quickClickPanel = new QuickClickPanel(delegate { ShowStatus("Point inside the selected target, then press " + pointLabel + " while stopped to save its position.", false); });
             quickClickPanel.PointsEditRequested += delegate { ArrangeClickPoints(); };
             mouse.Controls.Add(quickClickPanel);
-            sequencePanel = new SequencePanel(delegate { return targets.SelectedItem as TargetWindow; }, delegate { return engine.IsArmed || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
+            sequencePanel = new SequencePanel(delegate { return targets.SelectedItem as TargetWindow; }, delegate { return engine.IsArmed || IsTrainingBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
             sequencePanel.Dock = DockStyle.Fill; recorded.Controls.Add(sequencePanel);
-            profilePanel = new ProfilePanel(CaptureWorkspace, ApplyWorkspace, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
+            profilePanel = new ProfilePanel(CaptureWorkspace, ApplyWorkspace, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
             profilePanel.Dock = DockStyle.Fill; library.Controls.Add(profilePanel);
-            devicesPanel = new WindowsDevicesPanel(CaptureMobileTimers, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
+            profilePanel.TrainingTasksRequested += delegate { OpenTrainingLibrary(); };
+            devicesPanel = new WindowsDevicesPanel(CaptureMobileTimers, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); });
             devicesPanel.Dock = DockStyle.Fill; devices.Controls.Add(devicesPanel);
-            modes.TabPages.Add(mouse); modes.TabPages.Add(repeated); modes.TabPages.Add(recorded); modes.TabPages.Add(library); modes.TabPages.Add(devices);
+            trainingPanel = new TrainingPanel(delegate { return targets.SelectedItem as TargetWindow; }, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints || (inputDiagnostics != null && !inputDiagnostics.IsDisposed); }, previewMode);
+            trainingPanel.Dock = DockStyle.Fill; training.Controls.Add(trainingPanel);
+            trainingPanel.OpenLibraryRequested += delegate { modes.SelectedIndex = ProfilesMode; OpenTrainingLibrary(); };
+            trainingPanel.OpenPracticePadRequested += delegate { OpenTrainingPracticePad(); };
+            modes.TabPages.Add(mouse); modes.TabPages.Add(repeated); modes.TabPages.Add(recorded); modes.TabPages.Add(library); modes.TabPages.Add(devices); modes.TabPages.Add(training);
             modes.SelectedIndexChanged += delegate {
                 if (engine.IsArmed && modes.SelectedIndex != activeMode) modes.SelectedIndex = activeMode;
                 else if (sequencePanel.IsBusy && modes.SelectedIndex != ReplayMode) modes.SelectedIndex = ReplayMode;
+                else if (IsTrainingBusy && modes.SelectedIndex != TrainingMode) modes.SelectedIndex = TrainingMode;
                 UpdatePageHeading();
                 if (modes.SelectedIndex == ProfilesMode) profilePanel.RefreshProfiles();
-                else if (modes.SelectedIndex < ReplayMode && !engine.IsArmed && !sequencePanel.IsBusy) ShowStatus("Stopped - ready when you are", false);
+                else if (modes.SelectedIndex < ReplayMode && !engine.IsArmed && !sequencePanel.IsBusy && !IsTrainingBusy) ShowStatus("Stopped - ready when you are", false);
             };
             layout.Controls.Add(modes, 0, 3);
 
@@ -461,16 +475,26 @@ namespace FarmMacro
             navigation.Compact = compact;
             sidebarName.Visible = sidebarDetail.Visible = !compact;
             sidebarMark.Left = compact ? 20 : 16;
-            sidebarVersion.Text = compact ? "v2.0" : "WINDOWS APP\r\nVersion " + BrandAssets.Version;
+            sidebarVersion.Text = compact ? "v" + BrandAssets.Version : "WINDOWS APP\r\nVersion " + BrandAssets.Version;
             sidebarVersion.Padding = compact ? new Padding(0, 0, 0, 8) : new Padding(18, 0, 8, 8);
             sidebarVersion.TextAlign = compact ? ContentAlignment.MiddleCenter : ContentAlignment.MiddleLeft;
+            // A 720px laptop leaves less space after the taskbar and title bar.
+            // Compact the headings while preserving the full session controls.
+            if (workArea != null && workArea.RowStyles.Count >= 3)
+            {
+                bool shortWindow = ClientSize.Height < 670;
+                workArea.RowStyles[0].Height = shortWindow ? 40 : 48;
+                workArea.RowStyles[1].Height = shortWindow ? 62 : 70;
+                workArea.RowStyles[2].Height = shortWindow ? 56 : 62;
+                targets.Margin = new Padding(0, shortWindow ? 4 : 8, 10, shortWindow ? 4 : 8);
+            }
         }
         void UpdatePageHeading()
         {
             int index = modes.SelectedIndex;
-            if (index < 0 || index > DevicesMode) return;
-            string[] titles = { "Mouse clicker", "Routines", "Record & replay", "Your profiles", "Across your devices" };
-            string[] descriptions = { "Choose your button, timing and numbered click points.", "Give every key or click its own independent schedule.", "Capture a sequence, review it, then play it back.", "Find a saved setup or keep your current workspace for later.", "Prepare a touch routine for the Android app." };
+            if (index < 0 || index > TrainingMode) return;
+            string[] titles = { "Mouse clicker", "Routines", "Record & replay", "Your profiles", "Across your devices", "Teach & run" };
+            string[] descriptions = { "Choose your button, timing and numbered click points.", "Give every key or click its own independent schedule.", "Capture a sequence, review it, then play it back.", "Find a saved setup or keep your current workspace for later.", "Prepare a touch routine for the Android app.", "Teach screen checkpoints, record actions and verify each result." };
             pageTitle.Text = titles[index]; pageDescription.Text = descriptions[index];
             syncingNavigation = true;
             try { navigation.SelectedIndex = index; } finally { syncingNavigation = false; }
@@ -479,9 +503,10 @@ namespace FarmMacro
         {
             if (stateBadgeHost == null) return;
             bool diagnostics = inputDiagnostics != null && !inputDiagnostics.IsDisposed;
-            bool recording = sequencePanel != null && sequencePanel.IsRecording;
-            bool armed = engine.IsArmed || sequencePanel != null && sequencePanel.IsBusy;
-            string label = IsArrangingPoints ? "ARRANGING" : diagnostics ? "INPUT CHECK" : recording ? "RECORDING" : armed ? (engine.IsSending || sequencePanel.IsSending ? "RUNNING" : "WAITING") : "STOPPED";
+            bool recording = sequencePanel != null && sequencePanel.IsRecording || trainingPanel != null && trainingPanel.IsRecording;
+            bool armed = engine.IsArmed || sequencePanel != null && sequencePanel.IsBusy || IsTrainingBusy;
+            bool sending = engine.IsSending || sequencePanel != null && sequencePanel.IsSending || trainingPanel != null && trainingPanel.IsSending;
+            string label = IsArrangingPoints ? "ARRANGING" : diagnostics ? "INPUT CHECK" : IsTrainingLibraryOpen ? "SAVED TASKS" : recording ? "RECORDING" : armed ? (sending ? "RUNNING" : "WAITING") : "STOPPED";
             Color tone = recording ? Color.Salmon : armed ? UiTheme.Accent : UiTheme.Muted;
             stateBadge.Text = label; stateBadge.ForeColor = tone;
             stateBadgeHost.BackColor = UiTheme.Blend(UiTheme.SurfaceRaised, tone, 0.10F);
@@ -516,6 +541,8 @@ namespace FarmMacro
             recordLabel = RegisterOne(RecordHotkey, 0x77, "F8", failed);
             sequencePanel.SetRecordHotkeyLabel(recordLabel);
             sequencePanel.SetPlaybackAllowed(hotkeys.Contains(StopHotkey));
+            trainingPanel.SetRecordHotkeyLabel(recordLabel);
+            trainingPanel.SetPlaybackAllowed(hotkeys.Contains(StopHotkey));
             startButton.Text = ActionLabel("Start clicking", toggleLabel);
             stopButton.Text = ActionLabel("Stop", stopLabel);
             hotkeyLabel.Text = "Start / stop  " + toggleLabel + "     Stop  " + stopLabel + "     Record  " + recordLabel + "     Pick point  " + pointLabel;
@@ -539,8 +566,26 @@ namespace FarmMacro
                 RegisterShortcuts();
             }
         }
+        void OpenTrainingLibrary()
+        {
+            if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
+            if (engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsArrangingPoints || inputDiagnostics != null && !inputDiagnostics.IsDisposed)
+            { ShowStatus("Stop the current session before opening taught tasks.", true); return; }
+            using (TrainingLibraryForm library = new TrainingLibraryForm(trainingPanel.CaptureModule, delegate(TrainingModule module) {
+                trainingPanel.ApplyModule(module);
+                modes.SelectedIndex = TrainingMode;
+                ShowStatus("Loaded taught task - stopped and ready to review.", false);
+            }, delegate { return engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsArrangingPoints; }, previewMode))
+            {
+                trainingLibrary = library;
+                navigation.NavigationEnabled = false;
+                try { library.ShowDialog(this); }
+                finally { trainingLibrary = null; modes.Enabled = true; SetEditing(true); UpdateRunBadge(); }
+            }
+        }
         void OpenTestPad()
         {
+            if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
             if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
             try
             {
@@ -552,8 +597,31 @@ namespace FarmMacro
             }
             catch (Exception ex) { ShowStatus("Could not open test pad: " + ex.Message, true); }
         }
+        void OpenTrainingPracticePad()
+        {
+            if (previewMode) return;
+            if (engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsTrainingLibraryOpen || IsArrangingPoints)
+            { ShowStatus("Stop the current session before opening the practice lesson.", true); return; }
+            try
+            {
+                TrainingModule current = trainingPanel.CaptureModule();
+                bool hasWork = false;
+                foreach (TrainingStage stage in current.Stages)
+                    if (stage.Before != null || stage.After != null || stage.Actions.Count > 0) hasWork = true;
+                if (hasWork && MessageBox.Show(this, "Replace the teaching draft with the practice lesson? Save your current task in Profiles first if you want to keep it.", BrandAssets.AppName + " - Practice lesson", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                TrainingModule lesson = TrainingPracticePad.CreateLesson();
+                System.Diagnostics.Process.Start(Application.ExecutablePath, "--training-pad");
+                trainingPanel.ApplyModule(lesson);
+                Timer refreshTimer = new Timer { Interval = 800 };
+                refreshTimer.Tick += delegate { refreshTimer.Stop(); refreshTimer.Dispose(); if (!closing) RefreshTargets(); };
+                refreshTimer.Start();
+                ShowStatus("Practice lesson loaded, stopped. Select the Practice Pad target, start the task, then focus the pad.", false);
+            }
+            catch (Exception error) { ShowStatus("Could not open practice lesson: " + error.Message, true); }
+        }
         void OpenInputDiagnostics()
         {
+            if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
             if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
             Stop();
             RefreshTargets();
@@ -562,13 +630,14 @@ namespace FarmMacro
             inputDiagnostics = new InputDiagnosticsForm(target, native, delegate(KeyboardInputMode mode) { ApplyKeyboardMode(mode, true); }, OpenTestPad);
             modes.Enabled = false; targets.Enabled = false;
             navigation.NavigationEnabled = false;
-            inputDiagnostics.FormClosed += delegate { inputDiagnostics = null; modes.Enabled = true; targets.Enabled = true; navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsArrangingPoints; };
+            inputDiagnostics.FormClosed += delegate { inputDiagnostics = null; modes.Enabled = true; targets.Enabled = true; navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsTrainingBusy && !IsArrangingPoints; };
             inputDiagnostics.Show(this);
         }
         void ApplyKeyboardMode(KeyboardInputMode mode, bool persist)
         {
             native.KeyboardMode = mode;
             sequencePanel.SetKeyboardMode(mode);
+            trainingPanel.SetKeyboardMode(mode);
             if (persist)
             {
                 try { new InputPreferences { KeyboardMode = mode }.Save(); }
@@ -588,8 +657,8 @@ namespace FarmMacro
             StartPosition = FormStartPosition.Manual;
             Location = new Point(-20000, -20000);
             Show();
-            string[] names = new string[] { "clicker", "routines", "recorder", "profiles", "devices" };
-            foreach (Size size in new Size[] { new Size(1280, 860), new Size(1080, 820), new Size(900, 690) })
+            string[] names = new string[] { "clicker", "routines", "recorder", "profiles", "devices", "training" };
+            foreach (Size size in new Size[] { new Size(1280, 860), new Size(1080, 820), new Size(900, 690), new Size(1264, 656) })
             {
                 Size = size;
                 for (int index = 0; index < modes.TabPages.Count; index++)
@@ -622,12 +691,25 @@ namespace FarmMacro
                 }
             }
             PointRouteEditor.RenderPreview(Path.Combine(folder, "point-route-editor.png"));
+            CheckpointPickerForm.RenderPreview(Path.Combine(folder, "checkpoint-picker.png"));
+            TrainingPracticePad.RenderPreview(Path.Combine(folder, "training-practice-pad.png"));
+            TrainingModule practiceLesson = TrainingPracticePad.CreateLesson();
+            trainingPanel.ApplyModule(practiceLesson); modes.SelectedIndex = TrainingMode;
+            foreach (Size size in new[] { new Size(1280, 860), new Size(900, 690) })
+            {
+                Size = size; PerformLayout(); Application.DoEvents(); TickEngine(); trainingPanel.AssertLayout(); AssertPreviewLayout();
+                using (Bitmap bitmap = new Bitmap(Width, Height)) { DrawToBitmap(bitmap, new Rectangle(Point.Empty, Size)); bitmap.Save(Path.Combine(folder, "training-taught-" + size.Width + ".png"), System.Drawing.Imaging.ImageFormat.Png); }
+            }
+            TrainingLibrary exampleTasks = new TrainingLibrary(Path.Combine(folder, "example-task-library"));
+            exampleTasks.Save(practiceLesson);
+            using (TrainingLibraryForm exampleLibrary = new TrainingLibraryForm(trainingPanel.CaptureModule, delegate { }, delegate { return false; }, true, exampleTasks))
+                exampleLibrary.RenderPreview(Path.Combine(folder, "training-library.png"), new Size(820, 550));
             Hide();
         }
         protected override bool ShowWithoutActivation { get { return previewMode || base.ShowWithoutActivation; } }
         void AssertPreviewLayout()
         {
-            if (modes.TabPages.Count != 5) throw new InvalidOperationException("The workspace must show five pages.");
+            if (modes.TabPages.Count != 6) throw new InvalidOperationException("The workspace must show six pages.");
             if (!modes.Parent.ClientRectangle.Contains(modes.Bounds)) throw new InvalidOperationException("The workspace extends beyond the window.");
             if (!modes.HideHeaders || navigation.SelectedIndex != modes.SelectedIndex)
                 throw new InvalidOperationException("The sidebar and workspace page are out of sync.");
@@ -642,6 +724,7 @@ namespace FarmMacro
             if (modes.SelectedIndex == ClickerMode && quickClickPanel.CaptureSettings().Input != "Left click")
                 throw new InvalidOperationException("The fresh mouse page should start with a general left-click setup.");
             if (modes.SelectedIndex == ClickerMode) quickClickPanel.AssertLayout();
+            if (modes.SelectedIndex == TrainingMode) trainingPanel.AssertLayout();
         }
         string RegisterOne(int id, uint key, string label, List<string> failed)
         {
@@ -667,14 +750,13 @@ namespace FarmMacro
                     base.WndProc(ref m); return;
                 }
                 if (inputDiagnostics != null && !inputDiagnostics.IsDisposed && id != StopHotkey) { inputDiagnostics.Activate(); base.WndProc(ref m); return; }
+                if (IsTrainingLibraryOpen && id != StopHotkey) { trainingLibrary.Activate(); base.WndProc(ref m); return; }
                 if (id == ToggleHotkey) Toggle();
                 else if (id == StopHotkey) Stop();
                 else if (id == PointHotkey) CapturePoint();
                 else if (id == RecordHotkey)
                 {
-                    if (engine.IsArmed) Stop();
-                    modes.SelectedIndex = ReplayMode;
-                    sequencePanel.ToggleRecording();
+                    ToggleRecording();
                 }
             }
             base.WndProc(ref m);
@@ -701,9 +783,9 @@ namespace FarmMacro
             {
                 if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
                 if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) { inputDiagnostics.Activate(); return; }
+                if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
                 if (engine.IsArmed) return;
-                modes.SelectedIndex = ReplayMode;
-                sequencePanel.ToggleRecording();
+                ToggleRecording();
             });
             trayMenu.Items.Add(trayToggle);
             trayMenu.Items.Add(trayRecord);
@@ -737,20 +819,21 @@ namespace FarmMacro
         {
             if (previewMode || trayMenu == null || unchecked(Environment.TickCount - lastTrayUpdate) < 500) return;
             lastTrayUpdate = Environment.TickCount;
-            bool armed = engine.IsArmed || sequencePanel.IsBusy;
-            string state = sequencePanel.IsRecording ? "Recording" : armed ? (engine.IsSending || sequencePanel.IsSending ? "Running" : "Paused / waiting") : "Stopped";
-            long actions = sequencePanel.IsBusy || modes.SelectedIndex == ReplayMode ? sequencePanel.TotalActions : engine.TotalActions;
+            bool armed = engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy;
+            bool recording = sequencePanel.IsRecording || trainingPanel.IsRecording;
+            string state = recording ? "Recording" : armed ? (engine.IsSending || sequencePanel.IsSending || trainingPanel.IsSending ? "Running" : "Paused / waiting") : "Stopped";
+            long actions = IsTrainingBusy || modes.SelectedIndex == TrainingMode ? trainingPanel.TotalActions : sequencePanel.IsBusy || modes.SelectedIndex == ReplayMode ? sequencePanel.TotalActions : engine.TotalActions;
             string summary = BrandAssets.AppName + " " + BrandAssets.Version + " - " + state + " - " + actions + " actions";
             tray.Text = summary.Length > 63 ? summary.Substring(0, 63) : summary;
-            trayToggle.Text = sequencePanel.IsRecording ? "Finish recording" : armed ? "Stop session" : modes.SelectedIndex == ReplayMode ? "Play sequence" : modes.SelectedIndex == ClickerMode ? "Start clicking" : "Start routine";
-            trayToggle.Enabled = modes.SelectedIndex <= ReplayMode && hotkeys.Contains(StopHotkey);
-            trayRecord.Text = sequencePanel.IsRecording ? "Finish recording" : "Record routine";
-            trayRecord.Enabled = !engine.IsArmed && (!sequencePanel.IsBusy || sequencePanel.IsRecording);
+            trayToggle.Text = recording ? "Finish recording" : armed ? "Stop session" : modes.SelectedIndex == TrainingMode ? "Run taught task" : modes.SelectedIndex == ReplayMode ? "Play sequence" : modes.SelectedIndex == ClickerMode ? "Start clicking" : "Start routine";
+            trayToggle.Enabled = (modes.SelectedIndex <= ReplayMode || modes.SelectedIndex == TrainingMode) && hotkeys.Contains(StopHotkey) && !IsTrainingLibraryOpen;
+            trayRecord.Text = recording ? "Finish recording" : modes.SelectedIndex == TrainingMode ? "Record taught step" : "Record routine";
+            trayRecord.Enabled = !engine.IsArmed && !IsTrainingLibraryOpen && (!sequencePanel.IsBusy || sequencePanel.IsRecording) && (!IsTrainingBusy || trainingPanel.IsRecording);
         }
 
         void RefreshTargets()
         {
-            if (engine.IsArmed || sequencePanel.IsBusy) return;
+            if (engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy) return;
             TargetWindow previous = targets.SelectedItem as TargetWindow;
             List<TargetWindow> windows = NativeInput.ListTargets();
             targets.Items.Clear();
@@ -805,10 +888,29 @@ namespace FarmMacro
             }
             return actions;
         }
+        void ToggleRecording()
+        {
+            if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
+            if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) { inputDiagnostics.Activate(); return; }
+            if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
+            if (modes.SelectedIndex == TrainingMode) { trainingPanel.ToggleRecording(); return; }
+            if (IsTrainingBusy) { ShowStatus("Stop teaching before recording another mode.", true); return; }
+            if (engine.IsArmed) Stop();
+            modes.SelectedIndex = ReplayMode;
+            sequencePanel.ToggleRecording();
+        }
         void Toggle()
         {
             if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
             if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) { inputDiagnostics.Activate(); return; }
+            if (IsTrainingLibraryOpen) { trainingLibrary.Activate(); return; }
+            if (modes.SelectedIndex == TrainingMode)
+            {
+                if (trainingPanel.IsRecording) { trainingPanel.ToggleRecording(); return; }
+                if (IsTrainingBusy) { trainingPanel.Stop(); return; }
+                if (!hotkeys.Contains(StopHotkey)) { ShowStatus("A stop shortcut must be available before running a taught task.", true); return; }
+                trainingPanel.ToggleRun(); return;
+            }
             if (modes.SelectedIndex > ReplayMode) { ShowStatus("Choose Mouse clicker, Routines or Record & replay to start.", false); return; }
             if (modes.SelectedIndex == ReplayMode)
             {
@@ -842,12 +944,12 @@ namespace FarmMacro
         {
             if (IsArrangingPoints) pointEditor.CancelEditing();
             if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) inputDiagnostics.StopTest();
-            engine.Stop(); sequencePanel.Stop(); SetEditing(true);
+            engine.Stop(); sequencePanel.Stop(); trainingPanel.Stop(); SetEditing(true);
             ShowStatus("Stopped - all held inputs released", false);
         }
         void SetEditing(bool enabled)
         {
-            navigation.NavigationEnabled = enabled && !sequencePanel.IsBusy && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
+            navigation.NavigationEnabled = enabled && !sequencePanel.IsBusy && !IsTrainingBusy && !IsTrainingLibraryOpen && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
             grid.Enabled = enabled; targets.Enabled = enabled; presets.Enabled = enabled;
             quickClickPanel.SetEditing(enabled);
             countdown.Enabled = enabled; indefiniteTimers.Enabled = enabled; session.Enabled = enabled && !indefiniteTimers.Checked;
@@ -856,7 +958,7 @@ namespace FarmMacro
         }
         void TickEngine()
         {
-            navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
+            navigation.NavigationEnabled = !engine.IsArmed && !sequencePanel.IsBusy && !IsTrainingBusy && !IsTrainingLibraryOpen && !IsArrangingPoints && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
             UpdateRunBadge();
             if (IsArrangingPoints)
             {
@@ -865,7 +967,8 @@ namespace FarmMacro
                 ShowStatus("Arranging click points - save or cancel in the floating controls.", false);
                 return;
             }
-            if ((engine.IsArmed || sequencePanel.IsBusy) && NativeInput.IsEmergencyStopPressed()) { Stop(); return; }
+            if ((engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy) && NativeInput.IsEmergencyStopPressed()) { Stop(); return; }
+            trainingPanel.Tick();
             sequencePanel.Tick();
             try { engine.Tick(); }
             catch (Exception ex) { engine.Stop(); ShowStatus("Input stopped: " + ex.Message, true); }
@@ -876,7 +979,20 @@ namespace FarmMacro
                 ShowStatus("Input check open - close it before starting a routine", false);
                 return;
             }
-            startButton.Enabled = (previewMode || hotkeys.Contains(StopHotkey)) && modes.SelectedIndex <= ReplayMode && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
+            if (IsTrainingLibraryOpen)
+            {
+                targets.Enabled = false; modes.Enabled = false; startButton.Enabled = false;
+                ShowStatus("Taught tasks library open - loading always stays stopped.", false); return;
+            }
+            startButton.Enabled = (previewMode || hotkeys.Contains(StopHotkey)) && (modes.SelectedIndex <= ReplayMode || modes.SelectedIndex == TrainingMode) && (inputDiagnostics == null || inputDiagnostics.IsDisposed);
+            if (modes.SelectedIndex == TrainingMode)
+            {
+                targets.Enabled = !IsTrainingBusy;
+                ShowStatus(trainingPanel.Status, false);
+                statsLabel.Text = trainingPanel.IsRecording ? trainingPanel.TotalActions.ToString("N0") + " recorded events" : trainingPanel.VerifiedSteps + " verified steps  |  " + trainingPanel.TotalActions.ToString("N0") + " OS-accepted inputs  |  " + trainingPanel.ActiveDuration.ToString(@"hh\:mm\:ss") + " active";
+                startButton.Text = ActionLabel(trainingPanel.IsRecording ? "Finish record" : IsTrainingBusy ? "Stop teaching" : "Run taught task", toggleLabel);
+                return;
+            }
             if (modes.SelectedIndex > ReplayMode)
             {
                 targets.Enabled = true;
@@ -943,7 +1059,7 @@ namespace FarmMacro
         void ArrangeClickPoints()
         {
             if (IsArrangingPoints) { pointEditor.ActivateControls(); return; }
-            if (engine.IsArmed || sequencePanel.IsBusy) { ShowStatus("Stop playback or recording before arranging points.", true); return; }
+            if (engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsTrainingLibraryOpen) { ShowStatus("Stop playback or teaching before arranging points.", true); return; }
             if (inputDiagnostics != null && !inputDiagnostics.IsDisposed) { inputDiagnostics.Activate(); return; }
             TargetWindow target = targets.SelectedItem as TargetWindow;
             if (target == null) { ShowStatus("Choose a target window before arranging click points.", true); return; }
@@ -985,7 +1101,7 @@ namespace FarmMacro
         }
         void ApplyWorkspace(MacroWorkspaceProfile profile)
         {
-            if (engine.IsArmed || sequencePanel.IsBusy || IsArrangingPoints) throw new InvalidOperationException("Stop the macro and finish arranging points before loading a profile.");
+            if (engine.IsArmed || sequencePanel.IsBusy || IsTrainingBusy || IsArrangingPoints) throw new InvalidOperationException("Stop the macro and finish teaching or arranging points before loading a profile.");
             ProfileLibrary.Validate(profile);
             quickClickPanel.ApplySettings(profile.Clicker ?? new QuickClickSettings());
             sequencePanel.ApplyProfile(profile.Sequence);
